@@ -203,6 +203,29 @@ namespace Dreamscape.EditorTools
             return report.ToString();
         }
 
+        /// <summary>Multiplica intensidade e alcance das luzes pontuais da cena e define a exposição do pós.</summary>
+        public static string Brighten(string scenePath, string intensityFactor, string rangeFactor, string exposure)
+        {
+            var inv = System.Globalization.CultureInfo.InvariantCulture;
+            float fi = float.Parse(intensityFactor, inv), fr = float.Parse(rangeFactor, inv), ev = float.Parse(exposure, inv);
+            Scene scene = EditorSceneManager.OpenScene(scenePath, OpenSceneMode.Single);
+            int n = 0;
+            foreach (Light l in UnityEngine.Object.FindObjectsByType<Light>(FindObjectsInactive.Include))
+                if (l.gameObject.scene == scene && l.type == LightType.Point && !l.name.StartsWith("Luz - "))
+                { l.intensity *= fi; l.range *= fr; n++; }
+            Volume volume = UnityEngine.Object.FindObjectsByType<Volume>(FindObjectsInactive.Include)
+                .FirstOrDefault(v => v.gameObject.scene == scene && v.isGlobal);
+            if (volume != null && volume.sharedProfile != null && volume.sharedProfile.TryGet(out ColorAdjustments c))
+            {
+                c.postExposure.Override(ev);
+                EditorUtility.SetDirty(volume.sharedProfile);
+                AssetDatabase.SaveAssetIfDirty(volume.sharedProfile);
+            }
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+            return $"{n} luzes x{fi} alcance x{fr}, exposição {ev}";
+        }
+
         // superfícies largas e baixas de madeira escura viram assoalho de tábuas
         static int RetileFloors(Scene scene, Material floor)
         {

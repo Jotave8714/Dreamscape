@@ -44,6 +44,30 @@ namespace Dreamscape.EditorTools
             return $"{points.Count} pontos";
         }
 
+        /// <summary>Fotos ao longo de pontos dados "x,y,z_x,y,z_..." (ex.: o percurso dos testes), olhando para o seguinte.</summary>
+        public static string CapturePath(string scenePath, string dir, string path)
+        {
+            EditorSceneManager.OpenScene(scenePath, OpenSceneMode.Single);
+            Directory.CreateDirectory(dir);
+            Camera main = Camera.main;
+            if (main == null) return "sem câmera";
+            string name = Path.GetFileNameWithoutExtension(scenePath);
+            var pts = new List<Vector3>();
+            foreach (string p in path.Split('_'))
+            {
+                var c = p.Split(',');
+                pts.Add(new Vector3(float.Parse(c[0], System.Globalization.CultureInfo.InvariantCulture),
+                    float.Parse(c[1], System.Globalization.CultureInfo.InvariantCulture),
+                    float.Parse(c[2], System.Globalization.CultureInfo.InvariantCulture)));
+            }
+            for (int i = 0; i < pts.Count - 1; i++)
+            {
+                Vector3 eye = pts[i] + Vector3.up * 1.65f, look = pts[i + 1] + Vector3.up * 1.4f;
+                Shoot(main, eye - (look - eye).normalized * 1.2f, look, Path.Combine(dir, $"{name}_{i + 1:00}.png"));
+            }
+            return $"{pts.Count - 1} fotos";
+        }
+
         // fotografa com uma cópia da câmera do jogador (mesmos ajustes de URP)
         public static void Shoot(Camera source, Vector3 eye, Vector3 look, string file)
         {
