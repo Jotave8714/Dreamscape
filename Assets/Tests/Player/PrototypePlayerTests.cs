@@ -54,17 +54,17 @@ namespace Dreamscape.Tests.Player
         public IEnumerator BothOriginalPhasesCanBeCompletedWithRealMovement()
         {
             yield return Load("DS07_Fase1_Jogavel");
-            yield return RunTo(new Vector3(-7.6f, 0f, 1f));
+            yield return RunTo(new Vector3(-15.3f, 0f, 1f));
             var door = Object.FindAnyObjectByType<PhaseRoomDoor>();
             Assert.That(motor.MaxAirJumps, Is.Zero);
             door.Open();
             motor.SetMoveInput(Vector3.zero);
             yield return new WaitForSeconds(0.65f);
             Assert.That(door.IsOpen, Is.True);
-            yield return RunTo(new Vector3(-10.05f, 0f, 1f));
-            yield return RunTo(new Vector3(-11.27f, 0f, 0.06f));
+            yield return RunTo(new Vector3(-17.75f, 0f, 1f));
+            yield return RunTo(new Vector3(-18.97f, 0f, 0.06f));
             Assert.That(motor.MaxAirJumps, Is.EqualTo(1));
-            yield return RunTo(new Vector3(-10.05f, 0f, 1f));
+            yield return RunTo(new Vector3(-17.75f, 0f, 1f));
             yield return RunTo(new Vector3(-1f, 0f, 1f));
             yield return RunTo(new Vector3(-1f, 0f, 4.25f));
             yield return RunTo(new Vector3(-4.1f, 0f, 5.5f));
