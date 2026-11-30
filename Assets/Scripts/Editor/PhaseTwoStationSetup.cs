@@ -44,20 +44,21 @@ namespace Dreamscape.EditorTools
             foreach (string name in new[] { "Entrada e checkpoint", "Bifurcacao", "Desvio lateral seguro",
                          "Patamar de leitura e acionamento", "Patamar final" })
                 Required(name).GetComponent<Renderer>().sharedMaterial = metal;
-            Required("Rota direta enganosa - termina em queda [DS09]").GetComponent<Renderer>().sharedMaterial = metal;
+            GameObject.Find("Rota direta enganosa - termina em queda [DS09]")?.SetActive(false);
+            LayoutApproach(station, metal, rug);
             Required("Portal de conclusao [DS13]").GetComponent<Renderer>().sharedMaterial = copper;
             var exitLight = Required("Luz - Portal de conclusao [DS13]").GetComponent<Light>();
             exitLight.color = new Color(0.66f, 0.81f, 1f);
 
-            Piece(station, "Teto de madeira", new Vector3(0f, 8.6f, 16f), new Vector3(22f, 0.4f, 36f), metal);
+            Piece(station, "Teto de madeira", new Vector3(0f, 8.6f, 8f), new Vector3(22f, 0.4f, 54f), metal);
             Piece(station, "Parede de fundo", new Vector3(0f, 3.4f, 33.7f), new Vector3(22f, 10.6f, 0.35f), tile, solid: true);
-            Piece(station, "Parede de entrada", new Vector3(0f, 3.4f, -1.6f), new Vector3(22f, 10.6f, 0.35f), tile, solid: true);
-            Piece(station, "Fundo escuro sob a ponte", new Vector3(0f, -6.6f, 16f),
+            Piece(station, "Parede de entrada", new Vector3(0f, 3.4f, -18.1f), new Vector3(22f, 10.6f, 0.35f), tile, solid: true);
+            Piece(station, "Fundo escuro sob a ponte", new Vector3(0f, -22.5f, 16f),
                 new Vector3(22f, 0.15f, 36f), dark);
             foreach (int side in new[] { -1, 1 })
             {
-                Piece(station, "Parede de reboco", new Vector3(side * 10.65f, 3.4f, 16f),
-                    new Vector3(0.35f, 10.6f, 36f), tile, solid: true);
+                Piece(station, "Parede de reboco", new Vector3(side * 10.65f, -6f, 8f),
+                    new Vector3(0.35f, 29.5f, 53f), tile, solid: true);
                 Piece(station, "Faixa de cobre", new Vector3(side * 10.43f, 2.2f, 16f),
                     new Vector3(0.10f, 0.13f, 34f), copper);
                 for (float z = 2f; z < 33f; z += 5f)
@@ -74,16 +75,10 @@ namespace Dreamscape.EditorTools
                 Chandelier(station, new Vector3(z > 12f ? -6f : -0.2f, 4.05f, z), copper, amber);
             }
 
-            // A via principal parece convidativa. As marcas mais discretas apontam o desvio à esquerda.
-            for (float z = 8f; z <= 15f; z += 1.5f)
-                Piece(station, "Luz da via central", new Vector3(0f, 0.016f, z), new Vector3(0.20f, 0.025f, 0.6f), amber);
-            for (float x = -1.5f; x >= -6f; x -= 1.1f)
-                Piece(station, "Marcação do desvio", new Vector3(x, 0.018f, 7.15f), new Vector3(0.55f, 0.025f, 0.19f), teal);
-            for (float z = 8.7f; z < 18f; z += 1.25f)
-                Piece(station, "Borda do desvio", new Vector3(-6.72f, 0.02f, z), new Vector3(0.11f, 0.026f, 0.53f), teal);
-
             var fall = new SerializedObject(Required("Zona de queda [DS07]").GetComponent<PhaseFallZone>());
             fall.FindProperty("checkPlayerBelowHeight").boolValue = true;
+            fall.FindProperty("fallbackHeight").floatValue = -23f;
+            Required("Zona de queda [DS07]").transform.position = new Vector3(0f, -19f, 13f);
             fall.ApplyModifiedPropertiesWithoutUndo();
 
             var bridge = UnityEngine.Object.FindAnyObjectByType<TemporaryBridge>();
@@ -91,22 +86,31 @@ namespace Dreamscape.EditorTools
                 throw new InvalidOperationException("Ponte temporária ausente na Fase 2.");
             var bridgeSettings = new SerializedObject(bridge);
             bridgeSettings.FindProperty("spawnDebris").boolValue = true;
-            bridgeSettings.FindProperty("collapseDelay").floatValue = 1.4f;
+            bridgeSettings.FindProperty("collapseDelay").floatValue = 1.98f;
+            bridgeSettings.FindProperty("unpoweredDelay").floatValue = 0.95f;
             bridgeSettings.ApplyModifiedPropertiesWithoutUndo();
-            DressRooms(station, tile, metal, copper, rug, amber);
-            DressServiceBay(station, tile, metal, copper, teal, amber);
-            Piece(station, "Passadeira do gabinete", new Vector3(-8.7f, 0.012f, 12.48f),
-                new Vector3(1.25f, 0.02f, 1.65f), rug);
-            Sideboard(station, new Vector3(-9.62f, 0f, 13.64f), metal, copper);
-            Frame(station, new Vector3(-9.63f, 1.9f, 14.12f), copper, rug);
+            DressRooms(station, tile, metal, copper, rug, amber, teal);
             DressBridge(station, metal, copper, amber);
+            var portal = Required("Portal de conclusao [DS13]");
+            portal.transform.SetPositionAndRotation(new Vector3(3.2f, 1.52f, 16.05f), Quaternion.identity);
+            exitLight.transform.position = new Vector3(3.2f, 2.8f, 16.25f);
+            foreach (var trigger in UnityEngine.Object.FindObjectsByType<PhaseTwoFeedbackTrigger>())
+            {
+                if (new SerializedObject(trigger).FindProperty("success").boolValue)
+                {
+                    trigger.transform.position = new Vector3(0.8f, 1f, 18.15f);
+                    trigger.GetComponent<BoxCollider>().size = new Vector3(2.3f, 2f, 1f);
+                }
+                else
+                    trigger.transform.position = new Vector3(0f, -19f, 13f);
+            }
             var signals = new GameObject("Sinal de tempo da ponte", typeof(StationTimer));
             signals.transform.SetParent(station, false);
             Renderer[] lamps = new Renderer[5];
-            Piece(signals.transform, "Caixa de sinais", new Vector3(-6f, 1.93f, 19.4f),
+            Piece(signals.transform, "Caixa de sinais", new Vector3(-6f, 2.53f, 18.95f),
                 new Vector3(2.2f, 0.43f, 0.16f), metal);
             for (int i = 0; i < lamps.Length; i++)
-                lamps[i] = Piece(signals.transform, "Indicador da ponte", new Vector3(-6.78f + i * 0.39f, 1.93f, 19.30f),
+                lamps[i] = Piece(signals.transform, "Indicador da ponte", new Vector3(-6.78f + i * 0.39f, 2.53f, 18.85f),
                     new Vector3(0.22f, 0.22f, 0.06f), amber).GetComponent<Renderer>();
             var timer = new SerializedObject(signals.GetComponent<StationTimer>());
             timer.FindProperty("bridge").objectReferenceValue = bridge;
@@ -121,138 +125,176 @@ namespace Dreamscape.EditorTools
             AssetDatabase.SaveAssets();
         }
 
-        static void DressServiceBay(Transform station, Material tile, Material metal, Material copper,
-            Material teal, Material amber)
+        static void LayoutApproach(Transform house, Material wood, Material rug)
         {
-            var pickup = Required("Coletavel de velocidade [DS11]");
-            pickup.transform.position = new Vector3(-9.16f, 1.07f, 12.48f);
-            PowerRelic.Dress(pickup, speed: true);
-            Light light = Required("Luz - Coletavel de velocidade [DS11]").GetComponent<Light>();
-            light.transform.position = new Vector3(-9.23f, 1.55f, 12.5f);
-            light.color = new Color(0.26f, 0.85f, 1f);
-            light.range = 2.9f;
-
-            Piece(station, "Piso do gabinete", new Vector3(-9.325f, -0.25f, 12.38f),
-                new Vector3(2.65f, 0.5f, 4.05f), tile, solid: true);
-            Piece(station, "Parede sul do gabinete", new Vector3(-9.05f, 1.35f, 10.68f),
-                new Vector3(2.7f, 2.7f, 0.25f), metal, solid: true);
-            Piece(station, "Parede norte do gabinete", new Vector3(-9.05f, 1.35f, 14.29f),
-                new Vector3(2.7f, 2.7f, 0.25f), metal, solid: true);
-            Piece(station, "Forro do gabinete", new Vector3(-9.04f, 2.77f, 12.49f),
-                new Vector3(2.7f, 0.16f, 3.75f), metal);
-            Piece(station, "Pedestal da relíquia", new Vector3(-9.28f, 0.36f, 12.49f),
-                new Vector3(0.77f, 0.72f, 0.96f), metal);
-            Piece(station, "Moldura do pedestal", new Vector3(-9.28f, 0.75f, 12.49f),
-                new Vector3(0.87f, 0.09f, 1.04f), copper);
-            Piece(station, "Filete espectral", new Vector3(-8.84f, 0.72f, 12.49f),
-                new Vector3(0.045f, 0.105f, 0.56f), teal);
-            Lamp(station, new Vector3(-8.13f, 0.67f, 11.46f), amber);
-            for (int i = 0; i < 3; i++)
-                Piece(station, "Marcas da baia", new Vector3(-7.2f - i * 0.49f, 0.017f, 12.48f),
-                    new Vector3(0.25f, 0.021f, 0.13f), teal);
+            var west = Required("Desvio lateral seguro");
+            west.transform.SetPositionAndRotation(new Vector3(-6f, -0.25f, 12f), Quaternion.identity);
+            west.transform.localScale = new Vector3(3.25f, 0.5f, 6f);
+            var approach = Required("Patamar de leitura e acionamento");
+            approach.transform.SetPositionAndRotation(new Vector3(-6f, -0.25f, 17f), Quaternion.identity);
+            approach.transform.localScale = new Vector3(3.25f, 0.5f, 4.02f);
+            var final = Required("Patamar final");
+            final.transform.SetPositionAndRotation(new Vector3(3f, -0.25f, 16.92f), Quaternion.identity);
+            final.transform.localScale = new Vector3(6.98f, 0.5f, 4.2f);
+            Piece(house, "Carpete do salão de entrada", new Vector3(0f, 0.012f, 3.8f),
+                new Vector3(13.5f, 0.022f, 10.3f), rug);
+            Piece(house, "Parede ao fim do salão", new Vector3(2.10f, 1.65f, 8.94f),
+                new Vector3(11.85f, 3.4f, 0.20f), wood, solid: true);
+            Piece(house, "Parede entre as alas", new Vector3(-2.6f, 0.93f, 16.94f),
+                new Vector3(0.30f, 4.6f, 7.17f), wood, solid: true);
+            Piece(house, "Carpete até a ponte", new Vector3(-6f, 0.013f, 14f),
+                new Vector3(2.72f, 0.022f, 9.85f), rug);
+            Piece(house, "Carpete da ala do portal", new Vector3(2.85f, 0.013f, 16.83f),
+                new Vector3(5.8f, 0.022f, 3.5f), rug);
         }
 
-        static void DressBridge(Transform station, Material metal, Material copper, Material amber)
+        static Vector3 BridgePoint(float t) =>
+            new Vector3(-2.6f - 3.4f * Mathf.Cos(t), -0.25f, 19f + 3.4f * Mathf.Sin(t));
+
+        static void DressBridge(Transform house, Material wood, Material bronze, Material amber)
         {
-            for (int i = 1; i <= 4; i++)
+            for (int i = 0; i < 4; i++)
             {
-                var deck = Required($"Piso temporario {i} [DS09]").transform;
-                deck.GetComponent<Renderer>().sharedMaterial = metal;
-                for (int side = -1; side <= 1; side += 2)
+                float step = Mathf.PI / 4f;
+                Vector3 a = BridgePoint(i * step);
+                Vector3 b = BridgePoint((i + 1) * step);
+                var deck = Required($"Piso temporario {i + 1} [DS09]").transform;
+                foreach (Transform child in new System.Collections.Generic.List<Transform>(deck.GetComponentsInChildren<Transform>()))
+                    if (child != deck && child.parent == deck)
+                        UnityEngine.Object.DestroyImmediate(child.gameObject);
+                deck.SetPositionAndRotation((a + b) * 0.5f, Quaternion.LookRotation(b - a));
+                deck.localScale = new Vector3(2.38f, 0.5f, Vector3.Distance(a, b) + 0.78f);
+                deck.GetComponent<Renderer>().sharedMaterial = wood;
+                for (int plank = 0; plank < 6; plank++)
                 {
-                    string rail = $"Trilho luminoso {side}";
-                    Transform old = deck.Find(rail);
-                    if (old != null)
-                        UnityEngine.Object.DestroyImmediate(old.gameObject);
-                    Piece(deck, rail, new Vector3(side * 0.44f, 0.56f, 0f),
-                        new Vector3(0.025f, 0.17f, 0.94f), copper);
+                    var board = Piece(deck, "Tábua antiga", new Vector3(0f, 0.523f, -0.41f + plank * 0.164f),
+                        new Vector3(0.985f, 0.045f, 0.145f), plank % 3 == 0 ? bronze : wood);
+                    board.transform.localRotation = Quaternion.Euler(0f, plank % 2 == 0 ? 0.8f : -0.8f, 0f);
+                }
+                foreach (int side in new[] { -1, 1 })
+                {
+                    Piece(deck, "Corda antiga", new Vector3(side * 0.47f, 1.62f, 0f),
+                        new Vector3(0.025f, 0.07f, 0.96f), bronze);
+                    Piece(deck, "Estaca de madeira", new Vector3(side * 0.47f, 1.06f, 0f),
+                        new Vector3(0.045f, 1.22f, 0.04f), wood);
                 }
             }
             foreach (int side in new[] { -1, 1 })
             {
-                Piece(station, "Coluna do portão de carga", new Vector3(-6f + side * 2.13f, 1.42f, 18.67f),
-                    new Vector3(0.26f, 2.85f, 0.32f), metal);
-                Piece(station, "Faixa do portão", new Vector3(-6f + side * 2.13f, 1.46f, 18.48f),
-                    new Vector3(0.12f, 1.90f, 0.09f), amber);
+                Piece(house, "Pilar da soleira", new Vector3(-6f + side * 1.34f, 1.35f, 18.55f),
+                    new Vector3(0.18f, 2.7f, 0.27f), wood);
+                Lamp(house, new Vector3(-6f + side * 1.34f, 1.34f, 18.43f), amber);
             }
-            Piece(station, "Viga da ponte de carga", new Vector3(-6f, 3f, 18.67f),
-                new Vector3(4.50f, 0.28f, 0.32f), copper);
         }
 
-        static void DressRooms(Transform house, Material wall, Material wood, Material brass, Material rug, Material amber)
+        static void DressRooms(Transform house, Material wall, Material wood, Material brass,
+            Material rug, Material amber, Material teal)
         {
-            Piece(house, "Piso da ala leste", new Vector3(6.12f, -0.25f, 12.48f),
-                new Vector3(7.65f, 0.5f, 6.96f), wood, solid: true);
-            Piece(house, "Extensão do piso junto à parede leste", new Vector3(8.97f, -0.25f, 4f),
-                new Vector3(1.94f, 0.5f, 10f), wood, solid: true);
-            Piece(house, "Parede do corredor leste", new Vector3(2.29f, 1.7f, 12.5f),
-                new Vector3(0.17f, 3.4f, 7.0f), wall, solid: true);
-            Piece(house, "Parede no fim do corredor", new Vector3(6.12f, 1.7f, 15.88f),
-                new Vector3(7.65f, 3.4f, 0.22f), wall, solid: true);
-            Piece(house, "Passadeira do corredor leste", new Vector3(3.31f, 0.013f, 8.42f),
-                new Vector3(1.10f, 0.022f, 13.0f), rug);
-
-            string[] rooms = { "Sala de jantar", "Salão de música", "Sala de visitas" };
-            for (int i = 0; i < rooms.Length; i++)
+            Piece(house, "Assoalho da ala dos quartos", new Vector3(0f, -0.25f, -9.05f),
+                new Vector3(16f, 0.5f, 16.1f), wood, solid: true);
+            Piece(house, "Carpete vermelho do corredor", new Vector3(0f, 0.014f, -9.05f),
+                new Vector3(3.3f, 0.022f, 16.1f), rug);
+            Piece(house, "Forro baixo do andar", new Vector3(0f, 3.42f, -9.05f),
+                new Vector3(16f, 0.22f, 16.1f), wood);
+            Piece(house, "Parede no fim do andar", new Vector3(0f, 1.67f, -17.05f),
+                new Vector3(16f, 3.4f, 0.25f), wall, solid: true);
+            foreach (int side in new[] { -1, 1 })
             {
-                float z = 3.25f + i * 4.95f;
-                var room = new GameObject(rooms[i]).transform;
-                room.SetParent(house, false);
-                room.localPosition = new Vector3(7.05f, 0f, z);
-
-                Piece(room, "Parede do fundo", new Vector3(2.82f, 1.66f, 0f),
-                    new Vector3(0.18f, 3.33f, 4.82f), wall, solid: true);
-                for (int side = -1; side <= 1; side += 2)
+                Piece(house, "Parede externa dos quartos", new Vector3(side * 7.95f, 1.65f, -9.1f),
+                    new Vector3(0.24f, 3.4f, 16f), wall, solid: true);
+                foreach (float z in new[] { -1.2f, -8.2f, -15.2f })
                 {
-                    Piece(room, "Parede lateral", new Vector3(0f, 1.66f, side * 2.45f),
-                        new Vector3(5.65f, 3.33f, 0.18f), wall, solid: true);
-                    Piece(room, "Batente", new Vector3(-2.82f, 1.66f, side * 1.69f),
-                        new Vector3(0.18f, 3.33f, 1.62f), wood, solid: true);
-                    Piece(room, "Friso do batente", new Vector3(-2.94f, 1.35f, side * 0.89f),
-                        new Vector3(0.13f, 2.70f, 0.11f), brass);
+                    Piece(house, "Divisória entre os cômodos", new Vector3(side * 4.8f, 1.65f, z),
+                        new Vector3(6.3f, 3.4f, 0.22f), wall, solid: true);
+                    Lamp(house, new Vector3(side * 1.46f, 1.44f, z - 0.65f), amber);
                 }
-                Piece(room, "Travessa", new Vector3(-2.82f, 2.94f, 0f),
-                    new Vector3(0.18f, 0.81f, 1.8f), wood);
-                Piece(room, "Forro", new Vector3(0f, 3.4f, 0f), new Vector3(5.65f, 0.16f, 4.95f), wood);
-                Piece(room, "Tapete", new Vector3(0.10f, 0.014f, 0.08f),
-                    new Vector3(3.3f, 0.025f, 3.42f), rug);
-                Frame(room, new Vector3(0.05f, 1.85f, 2.34f), brass, rug);
-                Chandelier(room, new Vector3(0f, 2.67f, 0f), brass, amber);
+            }
 
+            string[] names = { "Sala de jantar", "Salão de música", "Sala de visitas", "Gabinete" };
+            for (int i = 0; i < names.Length; i++)
+            {
+                float side = i % 2 == 0 ? 1f : -1f;
+                float z = i < 2 ? -4.7f : -11.7f;
+                var room = new GameObject(names[i]).transform;
+                room.SetParent(house, false);
+                room.localPosition = new Vector3(side * 4.74f, 0f, z);
+                room.localRotation = Quaternion.Euler(0f, side > 0f ? 0f : 180f, 0f);
+                foreach (int end in new[] { -1, 1 })
+                {
+                    Piece(room, "Parede com batente", new Vector3(-3.05f, 1.65f, end * 2.18f),
+                        new Vector3(0.18f, 3.4f, 2.68f), wall, solid: true);
+                    Piece(room, "Friso do batente", new Vector3(-3.16f, 1.28f, end * 0.81f),
+                        new Vector3(0.12f, 2.56f, 0.1f), brass);
+                }
+                Piece(room, "Travessa da porta", new Vector3(-3.05f, 2.82f, 0f),
+                    new Vector3(0.18f, 1.05f, 1.68f), wood, solid: true);
+                var hinge = new GameObject("Porta", typeof(PhaseRoomDoor)).transform;
+                hinge.SetParent(room, false);
+                hinge.SetLocalPositionAndRotation(new Vector3(-3.05f, 0f, -0.79f), Quaternion.Euler(0f, -90f, 0f));
+                var door = new SerializedObject(hinge.GetComponent<PhaseRoomDoor>());
+                door.FindProperty("openAngle").floatValue = 82f;
+                door.ApplyModifiedPropertiesWithoutUndo();
+                var collider = hinge.GetComponent<BoxCollider>();
+                collider.center = new Vector3(0.79f, 1.14f, 0f);
+                collider.size = new Vector3(1.58f, 2.28f, 0.12f);
+                Piece(hinge, "Folha da porta", collider.center, collider.size, wood);
+                Piece(hinge, "Moldura da folha", new Vector3(0.78f, 1.14f, -0.073f),
+                    new Vector3(1.32f, 1.95f, 0.03f), wall);
+                Piece(hinge, "Maçaneta", new Vector3(1.41f, 1.01f, -0.13f),
+                    new Vector3(0.10f, 0.08f, 0.16f), brass);
+
+                Piece(room, "Tapete", new Vector3(0f, 0.014f, 0f), new Vector3(4.2f, 0.025f, 4.4f), rug);
+                Frame(room, new Vector3(0.15f, 1.9f, 3.34f), brass, rug);
+                Chandelier(room, new Vector3(0.15f, 2.63f, 0f), brass, amber);
                 if (i == 0)
                 {
-                    Piece(room, "Mesa de jantar", new Vector3(0.18f, 0.82f, 0f),
-                        new Vector3(2.27f, 0.17f, 0.96f), wood, solid: true);
-                    for (int side = -1; side <= 1; side += 2)
+                    Piece(room, "Mesa de jantar", new Vector3(0.3f, 0.85f, 0f),
+                        new Vector3(2.35f, 0.18f, 1.06f), wood, solid: true);
+                    foreach (int end in new[] { -1, 1 })
                     {
-                        Piece(room, "Pé da mesa", new Vector3(side * 0.58f, 0.38f, 0f),
-                            new Vector3(0.20f, 0.76f, 0.29f), wood);
-                        Piece(room, "Banco de jantar", new Vector3(0.18f, 0.45f, side * 0.89f),
-                            new Vector3(1.75f, 0.22f, 0.32f), wood);
+                        Piece(room, "Banco", new Vector3(0.3f, 0.44f, end * 1.05f),
+                            new Vector3(1.80f, 0.22f, 0.43f), wood, solid: true);
+                        Piece(room, "Pé da mesa", new Vector3(end * 0.68f, 0.39f, 0f),
+                            new Vector3(0.24f, 0.77f, 0.32f), wood);
                     }
                 }
                 else if (i == 1)
                 {
-                    Piece(room, "Corpo do piano", new Vector3(1.41f, 0.71f, 0f),
-                        new Vector3(0.89f, 1.42f, 1.83f), wood, solid: true);
-                    Piece(room, "Tampa do teclado", new Vector3(0.91f, 0.83f, 0f),
-                        new Vector3(0.30f, 0.11f, 1.75f), brass);
-                    for (int key = 0; key < 13; key++)
-                        Piece(room, "Tecla", new Vector3(0.85f, 0.90f, -0.72f + key * 0.12f),
-                            new Vector3(0.24f, 0.032f, 0.094f), key % 3 == 1 ? wood : brass);
-                    Piece(room, "Banqueta", new Vector3(0.35f, 0.43f, 0f),
-                        new Vector3(0.60f, 0.21f, 0.74f), rug);
+                    Piece(room, "Piano vertical", new Vector3(1.75f, 0.73f, 0f),
+                        new Vector3(0.92f, 1.46f, 1.95f), wood, solid: true);
+                    for (int key = 0; key < 15; key++)
+                        Piece(room, "Tecla de piano", new Vector3(1.21f, 0.87f, -0.81f + key * 0.115f),
+                            new Vector3(0.28f, 0.07f, 0.085f), key % 3 == 1 ? wood : brass);
+                    Piece(room, "Banqueta", new Vector3(0.66f, 0.44f, 0f),
+                        new Vector3(0.62f, 0.22f, 0.63f), rug);
+                }
+                else if (i == 2)
+                {
+                    foreach (int end in new[] { -1, 1 })
+                    {
+                        Piece(room, "Sofá", new Vector3(0.55f, 0.4f, end * 1.54f),
+                            new Vector3(2.16f, 0.55f, 0.82f), rug, solid: true);
+                        Piece(room, "Encosto", new Vector3(0.55f, 0.76f, end * 1.81f),
+                            new Vector3(2.18f, 0.54f, 0.22f), rug);
+                    }
+                    Sideboard(room, new Vector3(2.04f, 0f, 0f), wood, brass);
                 }
                 else
                 {
-                    for (int side = -1; side <= 1; side += 2)
-                    {
-                        Piece(room, "Assento estofado", new Vector3(0.95f, 0.4f, side * 1.3f),
-                            new Vector3(1.65f, 0.52f, 0.75f), rug, solid: true);
-                        Piece(room, "Encosto", new Vector3(0.95f, 0.82f, side * 1.57f),
-                            new Vector3(1.69f, 0.57f, 0.22f), rug);
-                    }
-                    Sideboard(room, new Vector3(1.93f, 0f, 0f), wood, brass);
+                    Sideboard(room, new Vector3(0.6f, 0f, -2.17f), wood, brass);
+                    Piece(room, "Pedestal do raio", new Vector3(1.48f, 0.41f, 1.42f),
+                        new Vector3(0.82f, 0.82f, 0.85f), wood);
+                    Piece(room, "Aro do pedestal", new Vector3(1.48f, 0.82f, 1.42f),
+                        new Vector3(0.86f, 0.07f, 0.89f), brass);
+                    var pickup = Required("Coletavel de velocidade [DS11]");
+                    pickup.transform.position = room.TransformPoint(new Vector3(1.48f, 1.19f, 1.42f));
+                    PowerRelic.Dress(pickup, speed: true);
+                    var light = Required("Luz - Coletavel de velocidade [DS11]").GetComponent<Light>();
+                    light.transform.position = pickup.transform.position + Vector3.up * 0.25f;
+                    light.color = new Color(0.26f, 0.85f, 1f);
+                    light.range = 2.1f;
+                    Piece(room, "Reflexo do raio", new Vector3(1.48f, 0.845f, 1.42f),
+                        new Vector3(0.42f, 0.045f, 0.43f), teal);
                 }
             }
         }
@@ -308,8 +350,8 @@ namespace Dreamscape.EditorTools
             var light = lamp.AddComponent<Light>();
             light.type = LightType.Point;
             light.color = new Color(1f, 0.68f, 0.36f);
-            light.intensity = 2f;
-            light.range = 7f;
+            light.intensity = 1.2f;
+            light.range = 4.2f;
         }
 
         static GameObject Piece(Transform parent, string name, Vector3 position, Vector3 size, Material material, bool solid = false)

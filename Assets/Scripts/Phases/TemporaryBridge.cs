@@ -14,6 +14,7 @@ namespace Dreamscape.Phases
         [SerializeField, Min(0.1f)] float collapseDelay = 1.6f;
         [SerializeField] TextMesh statusLabel;
         [SerializeField] bool spawnDebris;
+        [SerializeField] float unpoweredDelay;
 
         public bool HasStarted { get; private set; }
         public bool HasCollapsed { get; private set; }
@@ -42,10 +43,12 @@ namespace Dreamscape.Phases
 
         void TryStart(Collider other)
         {
-            if (!enabled || HasStarted || GamePause.IsPaused || !other.GetComponentInParent<PlayerInputController>())
+            if (!enabled || HasStarted || GamePause.IsPaused || other.GetComponentInParent<PlayerInputController>() is not { } player)
                 return;
 
             HasStarted = true;
+            if (unpoweredDelay > 0f && player.Motor.SpeedMultiplier <= 1f)
+                TimeRemaining = Mathf.Min(collapseDelay, unpoweredDelay);
             RefreshLabel();
         }
 
