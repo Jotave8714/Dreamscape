@@ -54,17 +54,21 @@ namespace Dreamscape.Tests.Player
         public IEnumerator BothOriginalPhasesCanBeCompletedWithRealMovement()
         {
             yield return Load("DS07_Fase1_Jogavel");
-            yield return RunTo(new Vector3(-2f, 0f, 3f));
+            yield return RunTo(new Vector3(-7.05f, 0f, 1.45f));
+            var door = Object.FindAnyObjectByType<PhaseRoomDoor>();
+            Assert.That(motor.MaxAirJumps, Is.Zero);
+            door.Open();
+            motor.SetMoveInput(Vector3.zero);
+            yield return new WaitForSeconds(0.65f);
+            Assert.That(door.IsOpen, Is.True);
+            yield return RunTo(new Vector3(-7.02f, 0f, 4.2f));
+            yield return RunTo(new Vector3(-8.05f, 0f, 5.1f));
             Assert.That(motor.MaxAirJumps, Is.EqualTo(1));
-            yield return RunTo(new Vector3(-6f, 0f, 3f));
-            yield return RunTo(new Vector3(-6f, 0f, 5.2f));
-            yield return JumpTo(new Vector3(-6f, 0.8f, 8f), false);
-            yield return RunTo(new Vector3(-6f, 0.8f, 9f));
-            yield return JumpTo(new Vector3(-6f, 1.4f, 15f), true);
-            yield return RunTo(new Vector3(-6f, 1.4f, 16f));
-            yield return JumpTo(new Vector3(-6f, 2f, 20.5f), true);
-            yield return RunTo(new Vector3(-6f, 2f, 21.3f));
-            yield return JumpTo(new Vector3(-6f, 2f, 24.5f), false);
+            yield return RunTo(new Vector3(-7f, 0f, 4.3f));
+            yield return RunTo(new Vector3(-7f, 0f, 1.2f));
+            yield return RunTo(new Vector3(0f, 0f, 3.5f));
+            yield return RunTo(new Vector3(0f, 0f, 11.94f));
+            yield return JumpTo(new Vector3(0f, 0.15f, 17.7f), true);
             yield return RunTo(new Vector3(0f, 2f, 26f));
             yield return WalkThroughExit("DS09_Fase2_Jogavel");
             Bind();
@@ -81,6 +85,46 @@ namespace Dreamscape.Tests.Player
             yield return WalkThroughExit(next);
             Assert.That(SceneManager.GetActiveScene().name, Is.EqualTo(next));
             Debug.Log("DS22_TWO_PHASE_ROUTE_OK: ambas as fases concluídas por movimento e contatos físicos, sem teleporte.");
+        }
+
+        [UnityTest]
+        public IEnumerator FirstPhaseFloorDropsThePlayerOnFootAndAfterOneJump()
+        {
+            foreach (bool jump in new[] { false, true })
+            {
+                yield return Load("DS07_Fase1_Jogavel");
+                yield return RunTo(new Vector3(0f, 0f, 11.94f));
+                var previous = motor;
+                motor.SetMoveInput(Vector3.forward);
+                float deadline = Time.realtimeSinceStartup + 5f;
+                while (previous != null && Time.realtimeSinceStartup < deadline)
+                {
+                    if (jump)
+                        motor.RequestJump();
+                    yield return null;
+                }
+                Assert.That(previous == null, Is.True, jump ? "Um salto não pode alcançar a rampa." : "O piso falso deve ceder ao pisar.");
+                Assert.That(SceneManager.GetActiveScene().name, Is.EqualTo("DS07_Fase1_Jogavel"));
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator FirstPhaseRespawnsEvenOutsideTheFallTrigger()
+        {
+            yield return Load("DS07_Fase1_Jogavel");
+            var previous = motor;
+            motor.SetMoveInput(Vector3.right);
+            motor.SetSprint(true);
+            yield return new WaitForSeconds(2.4f);
+            Assert.That(previous != null, Is.True, "O limite lateral deve bloquear o jogador sem reiniciar a fase.");
+            Assert.That(motor.transform.position.x, Is.InRange(8.3f, 9f));
+            previous.Teleport(new Vector3(100f, -8f, 100f), Quaternion.identity);
+            float deadline = Time.realtimeSinceStartup + 5f;
+            while (previous != null && Time.realtimeSinceStartup < deadline)
+                yield return null;
+            Assert.That(previous == null, Is.True);
+            Assert.That(SceneManager.GetActiveScene().name, Is.EqualTo("DS07_Fase1_Jogavel"));
+            Assert.That(Object.FindAnyObjectByType<PlayerInputController>().transform.position.y, Is.GreaterThan(-1f));
         }
 
         [UnityTest]
@@ -152,7 +196,7 @@ namespace Dreamscape.Tests.Player
             {
                 Assert.That(motor != null, Is.True, "Queda saltando até " + point);
                 leftGround |= !motor.IsGrounded;
-                if (twice && !second && Time.time - start >= 0.30f)
+                if (twice && !second && Time.time - start >= 0.34f)
                 {
                     motor.RequestJump();
                     second = true;

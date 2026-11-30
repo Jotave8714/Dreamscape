@@ -6,6 +6,7 @@ using Dreamscape.CameraSystem;
 using Dreamscape.Characters;
 using Dreamscape.Core;
 using Dreamscape.PowerUps;
+using Dreamscape.Phases;
 using Dreamscape.UI;
 using NUnit.Framework;
 using UnityEditor;
@@ -164,6 +165,31 @@ namespace Dreamscape.Tests
             motor.Teleport(ExitPosition(), Quaternion.identity);
             yield return new WaitForSeconds(0.2f);
             Assert.That(SceneManager.GetActiveScene().name, Is.EqualTo(FirstPhase));
+        }
+
+        [UnityTest]
+        public IEnumerator InteractOpensTheRoomDoorOnlyWhenAimedWithinReach()
+        {
+            yield return Load(FirstPhase);
+            var door = Object.FindAnyObjectByType<PhaseRoomDoor>();
+            var target = door.GetComponent<Collider>().bounds.center;
+            var view = Camera.main.transform;
+            Assert.That(door.IsOpen, Is.False);
+            view.rotation = Quaternion.LookRotation(target - view.position);
+            Keys(Key.E);
+            InputSystem.Update();
+            yield return new WaitForSeconds(0.65f);
+            Assert.That(door.IsOpen, Is.False);
+            Keys();
+            InputSystem.Update();
+
+            PlayerMotor().Teleport(new Vector3(-7.05f, 0f, 1.25f), Quaternion.identity);
+            yield return null;
+            view.rotation = Quaternion.LookRotation(target - view.position);
+            Keys(Key.E);
+            InputSystem.Update();
+            yield return new WaitForSeconds(0.65f);
+            Assert.That(door.IsOpen, Is.True);
         }
 
         [UnityTest]
