@@ -177,6 +177,7 @@ namespace Dreamscape.Tests
             yield return new WaitForSeconds(bridge.CollapseDelay + 0.1f);
             Assert.That(bridge.HasCollapsed, Is.True);
             Assert.That(bridge.TimeRemaining, Is.Zero);
+            Assert.That(Object.FindObjectsByType<Rigidbody>().Count(body => body.name == "Destroço da ponte"), Is.EqualTo(24));
             Assert.That(tiles.All(tile => !tile.activeSelf && !tile.GetComponent<BoxCollider>().gameObject.activeInHierarchy), Is.True);
             Assert.That(GameObject.Find("Piso").GetComponent<TextMesh>().text, Does.Contain("PISO CEDEU"));
         }
@@ -200,6 +201,39 @@ namespace Dreamscape.Tests
             BindScene();
             AssertRestored();
             Assert.That(GameObject.Find("Pista").GetComponent<TextMesh>().text, Is.EqualTo(clue));
+        }
+
+        [UnityTest]
+        public IEnumerator FallingOutsideTheManorStillRestarts()
+        {
+            CharacterMotor previous = motor;
+            previous.Teleport(new Vector3(30f, -9f, 15f), Quaternion.identity);
+            for (int frame = 0; frame < 300 && previous != null; frame++)
+                yield return null;
+            Assert.That(previous == null, Is.True);
+            yield return null;
+            Assert.That(SceneManager.GetActiveScene().name, Is.EqualTo("DS09_Fase2_Jogavel"));
+            BindScene();
+            AssertRestored();
+        }
+
+        [UnityTest]
+        public IEnumerator ThreeEastRoomsAreWalkableAndTheSpeedPowerIsInTheWestStudy()
+        {
+            foreach (float z in new[] { 3.25f, 8.2f, 13.15f })
+            {
+                yield return RunTo(new Vector3(3.25f, 0f, z));
+                yield return RunTo(new Vector3(5.36f, 0f, z));
+                Assert.That(motor.SpeedMultiplier, Is.EqualTo(1f));
+                yield return RunTo(new Vector3(3.25f, 0f, z));
+            }
+
+            yield return RunTo(new Vector3(3.25f, 0f, 7f));
+            yield return RunTo(new Vector3(-6f, 0f, 7f));
+            yield return RunTo(new Vector3(-6f, 0f, 12.48f));
+            yield return RunTo(new Vector3(-9.16f, 0f, 12.48f));
+            Assert.That(motor.SpeedMultiplier, Is.EqualTo(1.5f));
+            Assert.That(bridge.HasStarted, Is.False);
         }
 
         [UnityTest]
