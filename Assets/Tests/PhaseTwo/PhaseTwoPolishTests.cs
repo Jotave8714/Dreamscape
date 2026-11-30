@@ -91,7 +91,7 @@ namespace Dreamscape.Tests
         public IEnumerator ActualCollectionPlaysItsSoundAndShowsTheSpeedInstruction()
         {
             motor.enabled = false;
-            yield return Contact(new Vector3(0f, 0.05f, 3f));
+            yield return Contact(new Vector3(-9.16f, 0.05f, 12.48f));
             Assert.That(motor.SpeedMultiplier, Is.EqualTo(1.5f));
             Assert.That(Sound("Coleta"), Is.Not.Null);
             Assert.That(GameObject.Find("Inicio").GetComponent<TextMesh>().text, Does.Contain("VELOCIDADE COLETADA"));
@@ -147,7 +147,7 @@ namespace Dreamscape.Tests
         {
             AudioListener.volume = 0f;
             motor.enabled = false;
-            yield return Contact(new Vector3(0f, 0.05f, 3f));
+            yield return Contact(new Vector3(-9.16f, 0.05f, 12.48f));
             var sound = Sound("Coleta");
             Assert.That(sound, Is.Not.Null);
             Assert.That(sound.ignoreListenerVolume, Is.False);
@@ -185,10 +185,16 @@ namespace Dreamscape.Tests
             {
                 Time.captureDeltaTime = 1f / fps;
                 yield return Reload();
-                yield return RunTo(new Vector3(0f, 0f, 3f));
-                Assert.That(motor.SpeedMultiplier, Is.EqualTo(1.5f));
                 yield return RunTo(new Vector3(lane, 0f, 7f));
+                yield return RunTo(new Vector3(lane, 0f, 12.48f));
+                Assert.That(motor.SpeedMultiplier, Is.EqualTo(1f));
+                yield return RunTo(new Vector3(-9.16f, 0f, 12.48f));
+                Assert.That(motor.SpeedMultiplier, Is.EqualTo(1.5f));
+                yield return RunTo(new Vector3(lane, 0f, 12.48f));
                 yield return RunTo(new Vector3(lane, 0f, 17f));
+                motor.SetMoveInput(Vector3.zero);
+                motor.SetSprint(false);
+                yield return new WaitForSeconds(2.7f);
                 Assert.That(bridge.HasStarted, Is.False);
                 bool signalled = false;
                 float margin = 0f;

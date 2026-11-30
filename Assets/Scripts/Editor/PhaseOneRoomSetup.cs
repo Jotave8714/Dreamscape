@@ -87,6 +87,7 @@ namespace Dreamscape.EditorTools
             var pickup = Required("N1 - Coletavel pulo duplo [DS10]");
             pickup.transform.position = room.TransformPoint(new Vector3(-8.05f, 1.27f, 5.21f));
             pickup.GetComponent<SphereCollider>().radius = 0.76f;
+            PowerRelic.Dress(pickup, speed: false);
             var pickupLight = Required("Luz - N1 - Coletavel pulo duplo [DS10]").GetComponent<Light>();
             pickupLight.transform.position = room.TransformPoint(new Vector3(-8f, 1.8f, 4.9f));
             pickupLight.range = 2f;

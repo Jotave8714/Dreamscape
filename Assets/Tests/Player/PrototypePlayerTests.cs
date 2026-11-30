@@ -89,10 +89,16 @@ namespace Dreamscape.Tests.Player
             Bind();
             Assert.That(motor.MaxAirJumps, Is.Zero);
             Assert.That(motor.SpeedMultiplier, Is.EqualTo(1f));
-            yield return RunTo(new Vector3(0f, 0f, 3f));
-            Assert.That(motor.SpeedMultiplier, Is.EqualTo(1.5f));
             yield return RunTo(new Vector3(-6f, 0f, 7f));
+            yield return RunTo(new Vector3(-6f, 0f, 12.48f));
+            Assert.That(motor.SpeedMultiplier, Is.EqualTo(1f));
+            yield return RunTo(new Vector3(-9.16f, 0f, 12.48f));
+            Assert.That(motor.SpeedMultiplier, Is.EqualTo(1.5f));
+            yield return RunTo(new Vector3(-6f, 0f, 12.48f));
             yield return RunTo(new Vector3(-6f, 0f, 17f));
+            motor.SetMoveInput(Vector3.zero);
+            motor.SetSprint(false);
+            yield return new WaitForSeconds(2.7f);
             yield return RunTo(new Vector3(-6f, 0f, 29f));
             Assert.That(Object.FindAnyObjectByType<TemporaryBridge>().HasCrossed, Is.True);
             // A porta fica no patamar final; movimento até ela, sem teleporte.
