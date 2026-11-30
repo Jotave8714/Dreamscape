@@ -1,3 +1,4 @@
+using Dreamscape.Core;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -31,6 +32,7 @@ namespace Dreamscape.Characters
         InputAction move, sprint, crouch, jump;
         bool crouchToggled, sprintToggled;
         bool inputEnabled = true;
+        bool CanReadInput => inputEnabled && !GameFlow.IsCrossingGate;
 
         public CharacterMotor Motor => motor;
 
@@ -93,7 +95,7 @@ namespace Dreamscape.Characters
 
         void Update()
         {
-            if (!inputEnabled)
+            if (!CanReadInput)
                 return;
 
             Vector2 input = Vector2.ClampMagnitude(move.ReadValue<Vector2>(), 1f);
@@ -121,7 +123,7 @@ namespace Dreamscape.Characters
 
         void OnJump(InputAction.CallbackContext _)
         {
-            if (!inputEnabled)
+            if (!CanReadInput)
                 return;
             if (crouchToggled)
             {
@@ -133,7 +135,7 @@ namespace Dreamscape.Characters
 
         void OnCrouch(InputAction.CallbackContext _)
         {
-            if (!inputEnabled || !toggleCrouch)
+            if (!CanReadInput || !toggleCrouch)
                 return;
             crouchToggled = !crouchToggled;
             if (crouchToggled)
@@ -142,7 +144,7 @@ namespace Dreamscape.Characters
 
         void OnSprint(InputAction.CallbackContext _)
         {
-            if (!inputEnabled)
+            if (!CanReadInput)
                 return;
             crouchToggled = false; // correr levanta
             if (toggleSprint)

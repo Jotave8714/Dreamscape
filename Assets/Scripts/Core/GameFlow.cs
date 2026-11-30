@@ -19,6 +19,7 @@ namespace Dreamscape.Core
         public static bool HasSave => SavedSceneAvailable(out _);
         public static bool CanStartNewGame => FirstPhase() != null;
         public static bool MenuAvailable => Application.CanStreamedLevelBeLoaded(MenuScene);
+        public static bool IsCrossingGate => GateCrossing.InProgress;
 
         public static void NewGame()
         {
@@ -46,7 +47,7 @@ namespace Dreamscape.Core
         /// </summary>
         public static bool CompletePhase(Scene phase, string nextScene = null)
         {
-            if (GamePause.IsPaused || phase != SceneManager.GetActiveScene())
+            if (IsCrossingGate || GamePause.IsPaused || phase != SceneManager.GetActiveScene())
                 return false;
 
             string next = !string.IsNullOrEmpty(nextScene) && Application.CanStreamedLevelBeLoaded(nextScene)
@@ -57,9 +58,7 @@ namespace Dreamscape.Core
             if (next == null)
                 return false;
 
-            if (next == EndingScene)
-                SaveSystem.Delete();
-            LoadScene(next);
+            GateCrossing.StartCrossing(next);
             return true;
         }
 
@@ -123,7 +122,12 @@ namespace Dreamscape.Core
 
         static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
         {
-            if (mode == LoadSceneMode.Single && IsPhase(scene.name) && Object.FindAnyObjectByType<PlayerInputController>() != null)
+            if (mode != LoadSceneMode.Single)
+                return;
+
+            if (scene.name == EndingScene && GateCrossing.Destination == EndingScene)
+                SaveSystem.Delete();
+            else if (IsPhase(scene.name) && Object.FindAnyObjectByType<PlayerInputController>() != null)
                 SaveSystem.SaveScene(scene.name);
         }
     }
