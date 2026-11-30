@@ -1,5 +1,6 @@
 using Dreamscape.Core;
 using Dreamscape.Phases;
+using Dreamscape.UI;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -40,6 +41,8 @@ namespace Dreamscape.Characters
         void Awake()
         {
             motor = GetComponent<CharacterMotor>();
+            motor.EnableSprintStamina();
+            SprintStaminaHud.Attach(motor);
             AssignAnimatorController();
             InputActionAsset asset = actions != null ? actions : InputSystem.actions;
             if (asset == null)
@@ -107,7 +110,7 @@ namespace Dreamscape.Characters
             Vector2 input = Vector2.ClampMagnitude(move.ReadValue<Vector2>(), 1f);
             motor.SetMoveInput(CameraRelative(input));
 
-            if (input.sqrMagnitude < 0.01f)
+            if (input.sqrMagnitude < 0.01f || motor.IsSprintExhausted)
                 sprintToggled = false;
             motor.SetSprint(toggleSprint ? sprintToggled : sprint.IsPressed());
             motor.SetCrouch(toggleCrouch ? crouchToggled : crouch.IsPressed());
