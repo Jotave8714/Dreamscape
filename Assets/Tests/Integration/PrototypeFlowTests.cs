@@ -180,7 +180,13 @@ namespace Dreamscape.Tests
             Assert.That(SceneManager.GetActiveScene().name, Is.EqualTo(FirstPhase));
             Assert.That(SaveSystem.LoadScene(), Is.EqualTo(FirstPhase));
             Assert.That(GameFlow.CompletePhase(SceneManager.GetActiveScene()), Is.False);
+            deadline = Time.realtimeSinceStartup + 5f;
+            while (SceneManager.GetActiveScene().name != SecondPhase && Time.realtimeSinceStartup < deadline)
+                yield return null;
+            Assert.That(SceneManager.GetActiveScene().name, Is.EqualTo(SecondPhase));
+            Assert.That(GamePause.IsPaused, Is.True, "A fase seguinte aguarda o fim do fade para iniciar.");
             yield return WaitForScene(SecondPhase);
+            Assert.That(GamePause.IsPaused, Is.False);
             Assert.That(PlayerMotor().MaxAirJumps, Is.Zero);
             Assert.That(PlayerMotor().SpeedMultiplier, Is.EqualTo(1f));
             Assert.That(SaveSystem.LoadScene(), Is.EqualTo(SecondPhase));

@@ -55,7 +55,7 @@ namespace Dreamscape.UI
 
         void OnSceneLoaded(Scene scene, LoadSceneMode mode)
         {
-            if (mode == LoadSceneMode.Single)
+            if (mode == LoadSceneMode.Single && !GameFlow.IsCrossingGate)
                 Close();
         }
 

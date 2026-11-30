@@ -11,6 +11,14 @@ namespace Dreamscape.Core
         static readonly Color DreamInk = new Color(0.035f, 0.025f, 0.085f);
         internal static bool InProgress { get; private set; }
         internal static string Destination { get; private set; }
+        bool ownsCrossing;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetState()
+        {
+            Destination = null;
+            InProgress = false;
+        }
 
         internal static void StartCrossing(string destination)
         {
@@ -32,10 +40,12 @@ namespace Dreamscape.Core
 
             Destination = destination;
             InProgress = true;
-            root.GetComponent<GateCrossing>().StartCoroutine(Cross(image));
+            var crossing = root.GetComponent<GateCrossing>();
+            crossing.ownsCrossing = true;
+            crossing.StartCoroutine(crossing.Cross(image));
         }
 
-        static IEnumerator Cross(Image veil)
+        IEnumerator Cross(Image veil)
         {
             GamePause.Pause();
             try
@@ -44,16 +54,26 @@ namespace Dreamscape.Core
                 AsyncOperation load = SceneManager.LoadSceneAsync(Destination, LoadSceneMode.Single);
                 if (load != null)
                     yield return load;
-                GamePause.Resume();
                 yield return AnimateVeil(veil, 1f, 0f, 0.38f);
             }
             finally
             {
-                GamePause.Resume();
-                Destination = null;
-                InProgress = false;
-                Destroy(veil.transform.parent.gameObject);
+                Release();
+                if (this != null)
+                    Destroy(gameObject);
             }
+        }
+
+        void OnDestroy() => Release();
+
+        void Release()
+        {
+            if (!ownsCrossing)
+                return;
+
+            ownsCrossing = false;
+            ResetState();
+            GamePause.Resume();
         }
 
         static IEnumerator AnimateVeil(Image veil, float from, float to, float duration)
