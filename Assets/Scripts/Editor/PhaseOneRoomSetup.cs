@@ -33,9 +33,9 @@ namespace Dreamscape.EditorTools
             crumble.FindProperty("shake").floatValue = 0f;
             crumble.FindProperty("reactToAirbornePlayers").boolValue = true;
             crumble.ApplyModifiedPropertiesWithoutUndo();
-            Ramp("N4 - Plataforma B [exige pulo duplo - calibrar]", 17f, 18.35f, floor);
-            Ramp("N5 - Plataforma C", 18.35f, 23f, floor);
-            Surface("N6 - Patamar final", 26f, 6f, 18f, 2f, floor);
+            Ramp("N4 - Plataforma B [exige pulo duplo - calibrar]", 17f, 20.4f, floor);
+            Surface("N5 - Plataforma C", 21.7f, 2.6f, 7f, 1.95f, floor);
+            Surface("N6 - Patamar final", 26f, 6f, 18f, 3.55f, floor);
 
             foreach (var label in UnityEngine.Object.FindObjectsByType<TextMesh>(FindObjectsInactive.Include))
                 if (label.gameObject.scene == scene)
@@ -49,7 +49,10 @@ namespace Dreamscape.EditorTools
             var exitLight = Required("Luz - N7 - Porta de conclusao [transicao DS13]").GetComponent<Light>();
             exitLight.color = new Color(0.45f, 0.62f, 0.95f);
             exitLight.intensity = 0.8f;
-            Required("N7 - Porta de conclusao [transicao DS13]").GetComponent<Renderer>().sharedMaterial = frame;
+            exitLight.transform.position = new Vector3(0f, 7.35f, 28f);
+            var portal = Required("N7 - Porta de conclusao [transicao DS13]");
+            portal.transform.position = new Vector3(0f, 5.05f, 28f);
+            portal.GetComponent<Renderer>().sharedMaterial = frame;
 
             var existingRoom = layout.Find(RoomName);
             if (existingRoom != null)
@@ -70,7 +73,10 @@ namespace Dreamscape.EditorTools
             Marker("T0 Chao falso", 0f, 0f, 14.5f);
             Marker("N3 Plataforma A", 0f, 0f, 10.5f);
             Marker("N4 Plataforma B", 0f, RampHeight(17.6f), 17.6f);
-            Marker("N5 Plataforma C", 0f, RampHeight(20.6f), 20.6f);
+            Marker("N5 Plataforma C", 0f, 1.95f, 21.7f);
+            Marker("N6 Patamar final", 0f, 3.55f, 26f);
+            Marker("N7 Conclusao", 0f, 3.55f, 28f);
+            PhaseOneGraphSetup.SetupActiveScene();
 
             if (!EditorSceneManager.SaveScene(scene))
                 throw new InvalidOperationException("Não foi possível salvar a Fase 1.");
@@ -85,7 +91,7 @@ namespace Dreamscape.EditorTools
             return surface;
         }
 
-        static float RampHeight(float z) => Mathf.Lerp(0f, 2f, (z - 17f) / 6f);
+        static float RampHeight(float z) => Mathf.Lerp(0f, 0.35f, (z - 17f) / 3.4f);
 
         static void Ramp(string name, float start, float end, Material material)
         {
@@ -147,19 +153,6 @@ namespace Dreamscape.EditorTools
             hinge.gameObject.AddComponent<PhaseRoomDoor>();
             Block(hinge, "Folha de madeira", hitbox.center, hitbox.size, wood, false);
             Block(hinge, "Maçaneta", new Vector3(0.96f, 1.05f, -0.10f), new Vector3(0.15f, 0.08f, 0.13f), brass, false);
-
-            Block(hinge, "Placa de interação", new Vector3(0.83f, 1.38f, -0.077f), new Vector3(0.23f, 0.25f, 0.035f), brass, false);
-            var hint = new GameObject("Tecla E");
-            hint.transform.SetParent(hinge, false);
-            hint.transform.localPosition = new Vector3(0.83f, 1.38f, -0.102f);
-            var label = hint.AddComponent<TextMesh>();
-            label.text = "E";
-            label.anchor = TextAnchor.MiddleCenter;
-            label.fontSize = 48;
-            label.characterSize = 0.038f;
-            label.color = new Color(0.12f, 0.08f, 0.04f);
-            label.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            hint.GetComponent<Renderer>().sharedMaterial = label.font.material;
         }
 
         static void Block(Transform parent, string name, Vector3 position, Vector3 size, Material material, bool solid = true)
