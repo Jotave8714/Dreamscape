@@ -100,6 +100,7 @@ namespace Dreamscape.Tests
             {
                 yield return Load(phase);
                 Assert.That(Object.FindObjectsByType<PlayerInputController>().Length, Is.EqualTo(1));
+                Assert.That(Object.FindAnyObjectByType<MoemaCompanion>(), Is.Null, phase);
                 Assert.That(Object.FindObjectsByType<PhaseGoal>().Length, Is.EqualTo(1));
                 Assert.That(Object.FindAnyObjectByType<PhaseGoal>().GetComponent<Collider>().isTrigger, Is.True);
                 Assert.That(Object.FindAnyObjectByType<PhaseFallZone>().GetComponent<BoxCollider>().isTrigger, Is.True);
@@ -157,13 +158,12 @@ namespace Dreamscape.Tests
         }
 
         [UnityTest]
-        public IEnumerator CompanionCannotActivateTheExit()
+        public IEnumerator NonPlayerCannotActivateTheExit()
         {
             yield return Load(FirstPhase);
-            MoemaCompanion companion = Object.FindAnyObjectByType<MoemaCompanion>();
-            companion.enabled = false;
-            CharacterMotor motor = companion.GetComponent<CharacterMotor>();
-            motor.Teleport(ExitPosition(), Quaternion.identity);
+            var other = new GameObject("Personagem sem controles", typeof(CharacterController));
+            other.transform.position = ExitPosition();
+            other.GetComponent<CharacterController>().Move(Vector3.down * 0.01f);
             yield return new WaitForSeconds(0.2f);
             Assert.That(SceneManager.GetActiveScene().name, Is.EqualTo(FirstPhase));
         }
@@ -306,6 +306,26 @@ namespace Dreamscape.Tests
             yield return WaitForScene(ThirdPhase);
             Assert.That(PlayerMotor().SpeedMultiplier, Is.EqualTo(1f));
             Assert.That(SaveSystem.LoadScene(), Is.EqualTo(ThirdPhase));
+        }
+
+        [UnityTest]
+        public IEnumerator CampaignPortalsLeadFromPhaseThreeToPhaseFive()
+        {
+            const string fourth = "Fase4_BlocoDeAulas";
+            const string fifth = "Fase5_Laboratorio";
+            yield return Load(ThirdPhase);
+
+            foreach (string scene in new[] { fourth, fifth })
+            {
+                var exit = Object.FindAnyObjectByType<PhaseGoal>();
+                Assert.That(exit, Is.Not.Null);
+                PlayerMotor().Teleport(ExitPosition(), Quaternion.identity);
+                yield return WaitForScene(scene);
+                Assert.That(Object.FindAnyObjectByType<PlayerInputController>(), Is.Not.Null);
+                Assert.That(Object.FindAnyObjectByType<PhaseFallZone>(), Is.Not.Null);
+                Assert.That(Object.FindAnyObjectByType<MoemaCompanion>(), Is.Null);
+                Assert.That(SaveSystem.LoadScene(), Is.EqualTo(scene));
+            }
         }
 
         [UnityTest]

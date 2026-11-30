@@ -66,9 +66,6 @@ namespace Dreamscape.Tests
             var player = Object.FindAnyObjectByType<PlayerInputController>();
             player.SetInputEnabled(false);
             motor = player.Motor;
-            var companion = Object.FindAnyObjectByType<MoemaCompanion>();
-            companion.enabled = false;
-            companion.GetComponent<CharacterMotor>().enabled = false;
             bridge = Object.FindAnyObjectByType<TemporaryBridge>();
         }
 

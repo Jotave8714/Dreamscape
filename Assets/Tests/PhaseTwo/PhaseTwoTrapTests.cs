@@ -112,11 +112,11 @@ namespace Dreamscape.Tests
         }
 
         [UnityTest]
-        public IEnumerator CompanionCannotStartTheBridge()
+        public IEnumerator NonPlayerCannotStartTheBridge()
         {
-            var companion = Object.FindAnyObjectByType<MoemaCompanion>().GetComponent<CharacterMotor>();
-            companion.Teleport(new Vector3(-6f, 0.05f, 18.65f), Quaternion.identity);
-            companion.Controller.Move(Vector3.down * 0.01f);
+            var other = new GameObject("Personagem sem controles", typeof(CharacterController));
+            other.transform.position = new Vector3(-6f, 0.05f, 18.65f);
+            other.GetComponent<CharacterController>().Move(Vector3.down * 0.01f);
             yield return new WaitForFixedUpdate();
             yield return null;
             Assert.That(bridge.HasStarted, Is.False);
