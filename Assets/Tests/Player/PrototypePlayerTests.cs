@@ -54,21 +54,19 @@ namespace Dreamscape.Tests.Player
         public IEnumerator BothOriginalPhasesCanBeCompletedWithRealMovement()
         {
             yield return Load("DS07_Fase1_Jogavel");
-            yield return RunTo(new Vector3(-4.1f, 0f, 0.2f));
-            yield return RunTo(new Vector3(-4.1f, 0f, -16.55f));
-            yield return RunTo(new Vector3(-7.05f, 0f, -16.55f));
+            yield return RunTo(new Vector3(-6.35f, 0f, 1f));
             var door = Object.FindAnyObjectByType<PhaseRoomDoor>();
             Assert.That(motor.MaxAirJumps, Is.Zero);
             door.Open();
             motor.SetMoveInput(Vector3.zero);
             yield return new WaitForSeconds(0.65f);
             Assert.That(door.IsOpen, Is.True);
-            yield return RunTo(new Vector3(-7.02f, 0f, -13.8f));
-            yield return RunTo(new Vector3(-8.05f, 0f, -12.9f));
+            yield return RunTo(new Vector3(-8.8f, 0f, 1f));
+            yield return RunTo(new Vector3(-10.02f, 0f, 0.06f));
             Assert.That(motor.MaxAirJumps, Is.EqualTo(1));
-            yield return RunTo(new Vector3(-7f, 0f, -13.7f));
-            yield return RunTo(new Vector3(-7f, 0f, -16.8f));
-            yield return RunTo(new Vector3(-4.1f, 0f, -16.8f));
+            yield return RunTo(new Vector3(-8.8f, 0f, 1f));
+            yield return RunTo(new Vector3(-1f, 0f, 1f));
+            yield return RunTo(new Vector3(-1f, 0f, 4.25f));
             yield return RunTo(new Vector3(-4.1f, 0f, 5.5f));
             yield return RunTo(new Vector3(-4.1f, 0.25f, 6.75f));
             yield return RunTo(new Vector3(-5.5f, 0.25f, 7.45f));
