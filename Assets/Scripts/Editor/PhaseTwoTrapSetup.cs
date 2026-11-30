@@ -24,7 +24,6 @@ namespace Dreamscape.EditorTools
                 throw new InvalidOperationException("Não foi possível montar os personagens na Fase 2.");
             Vector3 spawn = Required("Spawn - inicio Fase 2").transform.position;
             Required("Player").transform.position = spawn;
-            Required("Moema").transform.position = spawn + new Vector3(1.5f, 0f, -1.5f);
             foreach (Camera camera in UnityEngine.Object.FindObjectsByType<Camera>())
             {
                 if (camera == Camera.main)

@@ -7,13 +7,12 @@ namespace Dreamscape.EditorTools
 {
     /// <summary>
     /// Menu "Dreamscape > Montar personagens na cena": cria (ou atualiza) o Player com o modelo do protagonista,
-    /// a Moema acompanhante e a câmera em primeira pessoa, já com CharacterController dimensionado.
+    /// e a câmera em primeira pessoa, com CharacterController dimensionado.
     /// Pode rodar de novo sem duplicar nada.
     /// </summary>
     public static class CharacterSetupMenu
     {
         const string ProtagonistModel = "Assets/Art/Characters/Protagonist/Protagonist.fbx";
-        const string MoemaModel = "Assets/Art/Characters/Moema/Moema.fbx";
 
         [MenuItem("Dreamscape/Montar personagens na cena")]
         static void Setup()
@@ -25,12 +24,6 @@ namespace Dreamscape.EditorTools
             player.tag = "Player";
             Configure<CharacterMotor>(player, ("walkSpeed", 2.2f), ("sprintSpeed", 5.0f), ("jumpHeight", 1.1f));
             GetOrAdd<PlayerInputController>(player);
-
-            // emas são corredoras: a Moema anda parecido e corre mais que o protagonista
-            GameObject moema = CreateCharacter("Moema", MoemaModel, new Vector3(1.5f, 0f, -1.5f), height: 1.8f, radius: 0.26f);
-            Configure<CharacterMotor>(moema, ("walkSpeed", 2.3f), ("sprintSpeed", 6.5f), ("jumpHeight", 1.3f));
-            MoemaCompanion companion = GetOrAdd<MoemaCompanion>(moema);
-            SetReference(companion, "target", player.transform);
 
             Camera cam = Camera.main;
             if (cam == null)
@@ -46,7 +39,7 @@ namespace Dreamscape.EditorTools
             Undo.CollapseUndoOperations(group);
             EditorSceneManager.MarkSceneDirty(player.scene);
             Selection.activeGameObject = player;
-            Debug.Log("Dreamscape: Player, Moema e câmera montados. Dê Play para testar (WASD, Shift, C, Espaço).");
+            Debug.Log("Dreamscape: Player e câmera montados. Dê Play para testar (WASD, Shift, C, Espaço).");
         }
 
         static GameObject CreateCharacter(string name, string modelPath, Vector3 position, float height, float radius)
@@ -98,13 +91,6 @@ namespace Dreamscape.EditorTools
             var so = new SerializedObject(go.GetComponent<T>());
             foreach ((string field, float value) in values)
                 so.FindProperty(field).floatValue = value;
-            so.ApplyModifiedProperties();
-        }
-
-        static void SetReference(Object component, string field, Object value)
-        {
-            var so = new SerializedObject(component);
-            so.FindProperty(field).objectReferenceValue = value;
             so.ApplyModifiedProperties();
         }
 
