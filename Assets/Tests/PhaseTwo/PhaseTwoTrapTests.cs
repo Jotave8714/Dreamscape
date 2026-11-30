@@ -183,7 +183,8 @@ namespace Dreamscape.Tests
             CharacterMotor previous = motor;
             motor.SetMoveInput(Vector3.forward);
             motor.SetSprint(true);
-            yield return new WaitForSeconds(3.2f);
+            // nasce no fundo do corredor dos quartos (z = -15,4): atravessa o andar inteiro até a parede do salão
+            yield return new WaitForSeconds(6.6f);
             Assert.That(motor, Is.SameAs(previous));
             Assert.That(motor.transform.position.z, Is.InRange(8.2f, 8.85f));
             Assert.That(motor.SpeedMultiplier, Is.EqualTo(1f));
@@ -293,7 +294,7 @@ namespace Dreamscape.Tests
         void AssertRestored()
         {
             Assert.That(SceneManager.GetActiveScene().name, Is.EqualTo(Phase));
-            Assert.That(Vector3.Distance(motor.transform.position, new Vector3(0f, 0.1f, 0f)), Is.LessThan(0.3f));
+            Assert.That(Vector3.Distance(motor.transform.position, new Vector3(0f, 0.1f, -15.4f)), Is.LessThan(0.3f));
             Assert.That(motor.SpeedMultiplier, Is.EqualTo(1f));
             Assert.That(motor.MaxAirJumps, Is.Zero);
             Assert.That(Object.FindAnyObjectByType<SpeedPickup>(), Is.Not.Null);

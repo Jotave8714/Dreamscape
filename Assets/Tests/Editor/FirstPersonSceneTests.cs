@@ -16,7 +16,7 @@ namespace Dreamscape.Tests
     {
         public static IEnumerable<string> PlayableScenes => EditorBuildSettings.scenes
             .Where(s => s.enabled && s.path != "Assets/Scenes/MainMenu.unity" &&
-                        s.path != "Assets/Scenes/PrototypeEnding.unity")
+                        s.path != "Assets/Scenes/PrototypeEnding.unity" && !s.path.Contains("/Cutscene_"))
             .Select(s => s.path);
 
         [TestCaseSource(nameof(PlayableScenes))]

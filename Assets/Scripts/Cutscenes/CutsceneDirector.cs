@@ -28,8 +28,6 @@ namespace Dreamscape.Cutscenes
         public MoveKey[] moves = new MoveKey[0];
         [Tooltip("Envia a velocidade do movimento ao parâmetro Speed do Animator (caminhada).")]
         public bool driveLocomotion;
-        [NonSerialized] public HumanPoseHandler handler;
-        [NonSerialized] public HumanPose pose;
         [NonSerialized] public Vector3 lastPosition;
     }
 
@@ -77,7 +75,8 @@ namespace Dreamscape.Cutscenes
         void Update()
         {
             if (finished) return;
-            if (SkipPressed()) { Finish(); return; }
+            // o primeiro segundo ignora o pulo: quem chega apertando Espaço/clique (pulo do jogo) não pula sem querer
+            if (time > 1f && SkipPressed()) { Finish(); return; }
             time += UnityEngine.Time.deltaTime;
             Evaluate(time);
             if (time >= duration) Finish();
@@ -150,12 +149,7 @@ namespace Dreamscape.Cutscenes
         {
             foreach (var actor in actors)
             {
-                if (!actor.usePoses || actor.animator == null || actor.poses.Length == 0 || actor.animator.avatar == null ||
-                    !actor.animator.avatar.isHuman) continue;
-                if (actor.handler == null)
-                    actor.handler = new HumanPoseHandler(actor.animator.avatar, actor.animator.transform);
-                actor.handler.GetHumanPose(ref actor.pose);
-
+                if (!actor.usePoses || actor.animator == null || actor.poses.Length == 0) continue;
                 // pose atual: a última que começou, misturada com a anterior durante o tempo de transição
                 int cur = 0;
                 for (int i = 0; i < actor.poses.Length; i++) if (actor.poses[i].time <= t) cur = i;
@@ -163,21 +157,7 @@ namespace Dreamscape.Cutscenes
                 var from = HumanPoses.Get(cur > 0 ? actor.poses[cur - 1].pose : actor.poses[cur].pose);
                 float blend = actor.poses[cur].blendSeconds <= 0f ? 1f :
                     Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((t - actor.poses[cur].time) / actor.poses[cur].blendSeconds));
-
-                for (int m = 0; m < HumanTrait.MuscleCount; m++)
-                {
-                    string name = HumanTrait.MuscleName[m];
-                    from.Muscles.TryGetValue(name, out float va);
-                    to.Muscles.TryGetValue(name, out float vb);
-                    float add = Mathf.Lerp(va, vb, blend);
-                    if (add != 0f) actor.pose.muscles[m] = Mathf.Clamp(actor.pose.muscles[m] + add, -1.4f, 1.4f);
-                }
-                float drop = Mathf.Lerp(from.HipDrop, to.HipDrop, blend);
-                float pitch = Mathf.Lerp(from.BodyPitch, to.BodyPitch, blend);
-                float scale = actor.animator.humanScale > 0f ? actor.animator.humanScale : 1f;
-                actor.pose.bodyPosition += Vector3.down * (drop / scale);
-                actor.pose.bodyRotation = actor.pose.bodyRotation * Quaternion.Euler(-pitch, 0f, 0f);
-                actor.handler.SetHumanPose(ref actor.pose);
+                HumanPoses.Apply(actor.animator, from, to, blend);
             }
         }
 

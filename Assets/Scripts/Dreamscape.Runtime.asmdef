@@ -1,5 +1,5 @@
 {
     "name": "Dreamscape.Runtime",
     "rootNamespace": "Dreamscape",
-    "references": ["Unity.InputSystem", "UnityEngine.UI"]
+    "references": ["Unity.InputSystem", "UnityEngine.UI", "Unity.RenderPipelines.Core.Runtime"]
 }

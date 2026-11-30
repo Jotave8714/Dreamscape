@@ -19,6 +19,27 @@ namespace Dreamscape.EditorTools
     {
         const string Folder = "Assets/Design/Cutscenes";
         static readonly Vector3 Pufe = new Vector3(1.5f, 0f, 2.5f);
+        static float seatTop = 0.45f;
+
+        static Bounds Bounds(GameObject go)
+        {
+            var rs = go.GetComponentsInChildren<Renderer>();
+            Bounds b = rs[0].bounds;
+            foreach (var r in rs) b.Encapsulate(r.bounds);
+            return b;
+        }
+
+        // altura em que o aluno fica (raiz) para o quadril sentado cair no topo do pufe, e a altura do rosto sentado
+        static (float rootY, float faceY) Seat(Animator student)
+        {
+            student.Rebind();
+            student.Update(0f);
+            float hip = student.GetBoneTransform(HumanBodyBones.Hips).position.y - student.transform.position.y;
+            float head = student.GetBoneTransform(HumanBodyBones.Head).position.y - student.transform.position.y;
+            const float drop = HumanPoses.SitDrop;
+            float rootY = seatTop + 0.06f - (hip - drop);
+            return (rootY, seatTop + 0.06f + (head - hip) * 0.95f);
+        }
 
         public static string BuildAll() => BuildIntro() + "\n" + BuildFinal() + "\n" + AddToBuild();
 
@@ -31,8 +52,9 @@ namespace Dreamscape.EditorTools
             var cam = MakeCamera();
             var (realVol, dreamVol) = Volumes(evening: true);
             var student = Student();
+            var (rootY, faceY) = Seat(student);
             var notebook = Prop("Assets/Art/Characters/Protagonist/Notebook.fbx", "Caderno", 0.32f);
-            notebook.transform.SetPositionAndRotation(Pufe + new Vector3(0.45f, 0.5f, 0.05f), Quaternion.Euler(0, 20, 0));
+            notebook.transform.SetPositionAndRotation(Pufe + new Vector3(0.45f, seatTop + 0.02f, 0.05f), Quaternion.Euler(0, 20, 0));
             var dreamingBooks = DreamingBooks(set);
 
             var d = new GameObject("Diretor da cutscene").AddComponent<CutsceneDirector>();
@@ -42,7 +64,8 @@ namespace Dreamscape.EditorTools
             so.FindProperty("shotCamera").objectReferenceValue = cam;
             so.FindProperty("dreamVolume").objectReferenceValue = dreamVol;
 
-            Vector3 face = Pufe + new Vector3(0f, 1.0f, 0f);
+            Vector3 face = Pufe + new Vector3(0f, faceY, 0f);
+            Vector3 seat = Pufe + new Vector3(0f, rootY, 0.05f);
             Cams(so, new[]
             {
                 Cam(0f, new Vector3(-5.5f, 2.4f, -4.2f), Pufe + Vector3.up * 0.8f, 50f),
@@ -63,7 +86,7 @@ namespace Dreamscape.EditorTools
             {
                 (student, (Transform)null, new[] { P(0, "Sentado"), P(7f, "Bocejo", 1.2f), P(9.6f, "Sentado", 1.2f),
                     P(12f, "Cochilando", 3f), P(17.2f, "Deitado", 2.2f) },
-                    new[] { M(0, Pufe + new Vector3(0, 0, 0.05f), 180f) }, false),
+                    new[] { M(0, seat, 180f) }, false),
                 ((Animator)null, notebook.transform, new PoseKey[0],
                     new[] { M(0, notebook.transform.position, 20f), M(16.6f, notebook.transform.position, 20f),
                         M(17.4f, Pufe + new Vector3(0.75f, 0.02f, -0.35f), 70f, 0f, 0f) }, false),
@@ -93,6 +116,7 @@ namespace Dreamscape.EditorTools
             var cam = MakeCamera();
             Volumes(evening: false);
             var student = Student();
+            var (rootY, faceY) = Seat(student);
             var moema = Moema();
             var notebook = Prop("Assets/Art/Characters/Protagonist/Notebook.fbx", "Caderno", 0.32f);
             notebook.transform.SetPositionAndRotation(Pufe + new Vector3(0.75f, 0.02f, -0.35f), Quaternion.Euler(0, 70, 0));
@@ -104,7 +128,8 @@ namespace Dreamscape.EditorTools
             so.FindProperty("shotCamera").objectReferenceValue = cam;
             so.FindProperty("creditsStart").floatValue = 31f;
 
-            Vector3 face = Pufe + new Vector3(0f, 1.0f, 0f);
+            Vector3 face = Pufe + new Vector3(0f, faceY, 0f);
+            Vector3 seat = Pufe + new Vector3(0f, rootY, 0.05f);
             Vector3 moemaStop = new Vector3(0.0f, 0f, 1.15f);
             Cams(so, new[]
             {
@@ -118,8 +143,8 @@ namespace Dreamscape.EditorTools
                 Cam(19f, Pufe + new Vector3(0.7f, 1.4f, 0.6f), moemaStop + Vector3.up * 1.0f, 46f),
                 Cam(19.02f, Pufe + new Vector3(0.02f, 1.05f, -0.95f), face, 32f),
                 Cam(23f, Pufe + new Vector3(0.02f, 1.05f, -0.85f), face, 30f),
-                Cam(23.02f, moemaStop + new Vector3(1.0f, 1.35f, -0.6f), moemaStop + Vector3.up * 1.35f, 40f),
-                Cam(26.5f, moemaStop + new Vector3(0.85f, 1.35f, -0.5f), moemaStop + Vector3.up * 1.35f, 36f),
+                Cam(23.02f, moemaStop + new Vector3(1.5f, 1.75f, -1.1f), moemaStop + Vector3.up * 1.65f, 40f),
+                Cam(26.5f, moemaStop + new Vector3(1.3f, 1.75f, -0.95f), moemaStop + Vector3.up * 1.65f, 36f),
                 Cam(26.52f, new Vector3(-3.4f, 2.1f, -2.6f), (Pufe + moemaStop) * 0.5f + Vector3.up * 0.8f, 46f),
                 Cam(31f, new Vector3(-4.6f, 2.8f, -3.8f), (Pufe + moemaStop) * 0.5f + Vector3.up * 0.8f, 46f),
             });
@@ -130,7 +155,7 @@ namespace Dreamscape.EditorTools
                 (student, (Transform)null, new[] { P(0, "Deitado"), P(5f, "Acordando", 2.5f), P(8.4f, "Sentado", 1f),
                     P(9.6f, "OlharEsquerda", 0.8f), P(11.2f, "OlharDireita", 1f), P(12.8f, "Sentado", 0.8f),
                     P(19.1f, "Susto", 0.35f), P(23.2f, "Sorriso", 1.6f) },
-                    new[] { M(0, Pufe + new Vector3(0, 0, 0.05f), 180f) }, false),
+                    new[] { M(0, seat, 180f) }, false),
                 (moema, (Transform)null, new PoseKey[0],
                     new[] { M(0, new Vector3(-7.5f, 0f, 0.6f), 90f), M(13.5f, new Vector3(-7.5f, 0f, 0.6f), 90f),
                         M(18.6f, moemaStop, toStudent), M(21f, moemaStop, toStudent - 22f), M(23f, moemaStop, toStudent + 12f),
@@ -212,6 +237,9 @@ namespace Dreamscape.EditorTools
             var pufe = Prop("Assets/Art/Environment/Checkpoint_Pufe.fbx", "Pufe", 1.15f);
             pufe.transform.SetParent(root, true);
             pufe.transform.position = Pufe;
+            Bounds pb = Bounds(pufe);
+            pufe.transform.position += new Vector3(Pufe.x - pb.center.x, -pb.min.y, Pufe.z - pb.center.z);
+            seatTop = Bounds(pufe).max.y;
 
             // luz: sol baixo de fim de tarde (laranja) ou manhã clara, e luminárias de teto
             var sun = new GameObject("Sol", typeof(Light)).GetComponent<Light>();

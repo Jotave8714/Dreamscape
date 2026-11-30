@@ -17,6 +17,9 @@ namespace Dreamscape.Characters
         /// <summary>Os testes automáticos de percurso desligam a perseguição para medir só o movimento do jogador.</summary>
         public static bool SuppressedForTests;
 
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStatics() => SuppressedForTests = false;
+
         [SerializeField] float graceSeconds = 5f;
         [SerializeField] float startSpeed = 2.7f;
         [SerializeField] float maxSpeed = 3.6f;
@@ -25,7 +28,10 @@ namespace Dreamscape.Characters
         [SerializeField] float catchDistance = 0.85f;
         [SerializeField] float footprintSpacing = 0.12f;
 
-        readonly Queue<Vector3> footprints = new Queue<Vector3>();
+        // rastro: lista com índice de cabeça (as pegadas antes de "head" já foram percorridas)
+        readonly List<Vector3> footprints = new List<Vector3>();
+        int head;
+        int Remaining => footprints.Count - head;
         Transform player;
         Animator animator;
         Vector3 lastFootprint;
@@ -63,7 +69,7 @@ namespace Dreamscape.Characters
             }
             player = input.transform;
             lastFootprint = player.position;
-            footprints.Enqueue(lastFootprint);
+            footprints.Add(lastFootprint);
             transform.position = lastFootprint;
             transform.localScale = Vector3.one * 0.001f;
             SetVisible(false);
@@ -71,6 +77,11 @@ namespace Dreamscape.Characters
 
         void Update()
         {
+            if (SuppressedForTests)
+            {
+                gameObject.SetActive(false);
+                return;
+            }
             if (player == null || caught || GamePause.IsPaused || GameFlow.IsCrossingGate)
                 return;
 
@@ -104,15 +115,11 @@ namespace Dreamscape.Characters
         // contínuo até lá, corta direto. Assim dar voltas não a deixa "presa" seguindo o rastro.
         void TakeShortcut()
         {
-            if (footprints.Count < 2) return;
-            Vector3[] trail = footprints.ToArray();
-            int best = -1;
-            for (int i = trail.Length - 1; i >= 1 && i >= trail.Length - 400; i--)
-            {
-                if (Reachable(transform.position, trail[i])) { best = i; break; }
-            }
-            if (best <= 0) return;
-            for (int k = 0; k < best; k++) footprints.Dequeue();
+            if (Remaining < 2) return;
+            // só as 400 pegadas mais recentes, sem copiar o rastro
+            for (int i = footprints.Count - 1; i > head && i >= footprints.Count - 400; i--)
+                if (Reachable(transform.position, footprints[i])) { head = i; break; }
+            Compact();
         }
 
         bool Reachable(Vector3 from, Vector3 to)
@@ -134,12 +141,20 @@ namespace Dreamscape.Characters
             return true;
         }
 
+        // descarta de vez as pegadas já percorridas quando acumulam
+        void Compact()
+        {
+            if (head < 512) return;
+            footprints.RemoveRange(0, head);
+            head = 0;
+        }
+
         void Record()
         {
             Vector3 p = player.position;
             if ((p - lastFootprint).sqrMagnitude >= footprintSpacing * footprintSpacing)
             {
-                footprints.Enqueue(p);
+                footprints.Add(p);
                 lastFootprint = p;
             }
         }
@@ -147,15 +162,15 @@ namespace Dreamscape.Characters
         void Walk(float distance)
         {
             Vector3 before = transform.position;
-            while (distance > 0f && footprints.Count > 0)
+            while (distance > 0f && Remaining > 0)
             {
-                Vector3 next = footprints.Peek();
+                Vector3 next = footprints[head];
                 Vector3 delta = next - transform.position;
                 float d = delta.magnitude;
                 if (d <= distance)
                 {
                     transform.position = next;
-                    footprints.Dequeue();
+                    head++;
                     distance -= d;
                 }
                 else
@@ -165,7 +180,8 @@ namespace Dreamscape.Characters
                 }
             }
             // quando já está nas pegadas mais recentes, vai direto ao jogador
-            if (footprints.Count == 0 && distance > 0f)
+            Compact();
+            if (Remaining == 0 && distance > 0f)
                 transform.position = Vector3.MoveTowards(transform.position, player.position, distance);
 
             Vector3 moved = transform.position - before;

@@ -14,9 +14,11 @@ namespace Dreamscape.Tests
         public void FullCampaignIncludesGardenBeforeEnding()
         {
             string[] scenes = CandidateBuild.SelectScenes(Scenes, "full");
-            Assert.That(scenes.Length, Is.EqualTo(20));
+            Assert.That(scenes.Length, Is.EqualTo(22));
             Assert.That(scenes[18], Is.EqualTo("Assets/Scenes/Fase18_JardimDasEntrelinhas.unity"));
             Assert.That(scenes[19], Is.EqualTo("Assets/Scenes/PrototypeEnding.unity"));
+            Assert.That(scenes.Skip(20), Is.EqualTo(new[] { "Assets/Scenes/Cutscene_Abertura.unity", "Assets/Scenes/Cutscene_Final.unity" }),
+                "As cutscenes vão no fim da lista, sem mudar a ordem das fases.");
         }
 
         [Test]
@@ -26,7 +28,8 @@ namespace Dreamscape.Tests
             Assert.That(scenes, Is.EqualTo(new[]
             {
                 "Assets/Scenes/MainMenu.unity", "Assets/Scenes/DS07_Fase1_Jogavel.unity",
-                "Assets/Scenes/DS09_Fase2_Jogavel.unity", "Assets/Scenes/PrototypeEnding.unity"
+                "Assets/Scenes/DS09_Fase2_Jogavel.unity", "Assets/Scenes/PrototypeEnding.unity",
+                "Assets/Scenes/Cutscene_Abertura.unity", "Assets/Scenes/Cutscene_Final.unity"
             }));
         }
 
@@ -43,7 +46,7 @@ namespace Dreamscape.Tests
         [Test]
         public void MissingEndingIsRejectedBeforeBuilding()
         {
-            Assert.Throws<InvalidOperationException>(() => CandidateBuild.SelectScenes(Scenes.Take(Scenes.Length - 1).ToArray(), "full"));
+            Assert.Throws<InvalidOperationException>(() => CandidateBuild.SelectScenes(Scenes.Where(p => !p.EndsWith("PrototypeEnding.unity")).ToArray(), "full"));
         }
 
         [Test]

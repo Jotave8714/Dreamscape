@@ -63,7 +63,7 @@ namespace Dreamscape.UI
         {
             bool toggle = (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame) ||
                           (Gamepad.current != null && Gamepad.current.startButton.wasPressedThisFrame);
-            if (!toggle || GameFlow.IsCrossingGate)
+            if (!toggle || GameFlow.IsCrossingGate || ScreenCrack.IsPlaying)
                 return;
 
             if (GamePause.IsPaused)

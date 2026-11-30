@@ -16,6 +16,7 @@ namespace Dreamscape.UI
         public static bool IsPlaying { get; private set; }
 
         Action onDone;
+        Texture2D shot;
 
         public static void Play(Action onDone)
         {
@@ -33,8 +34,14 @@ namespace Dreamscape.UI
 
         IEnumerator Run()
         {
-            yield return new WaitForEndOfFrame();
-            Texture2D shot = ScreenCapture.CaptureScreenshotAsTexture();
+            // WaitForEndOfFrame não termina em -batchmode (testes por linha de comando): lá os cacos ficam sem imagem
+            if (Application.isBatchMode)
+                yield return null;
+            else
+            {
+                yield return new WaitForEndOfFrame();
+                shot = ScreenCapture.CaptureScreenshotAsTexture();
+            }
             float previousScale = Time.timeScale;
             Time.timeScale = 0f;
 
@@ -77,7 +84,8 @@ namespace Dreamscape.UI
                 yield return null;
             }
 
-            Destroy(shot);
+            if (shot != null) Destroy(shot);
+            shot = null;
             Time.timeScale = previousScale <= 0f ? 1f : previousScale;
             IsPlaying = false;
             Action done = onDone;
@@ -87,6 +95,7 @@ namespace Dreamscape.UI
 
         void OnDestroy()
         {
+            if (shot != null) Destroy(shot);
             if (IsPlaying)
             {
                 IsPlaying = false;

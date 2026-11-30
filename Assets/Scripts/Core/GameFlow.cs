@@ -21,6 +21,9 @@ namespace Dreamscape.Core
         /// <summary>Os testes automáticos pulam as cutscenes (vão direto da escolha para a fase ou o encerramento).</summary>
         public static bool SkipCutscenes;
 
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetCutsceneSkip() => SkipCutscenes = false;
+
         public static bool HasSave => SavedSceneAvailable(out _);
         public static bool CanStartNewGame => FirstPhase() != null;
         public static bool MenuAvailable => Application.CanStreamedLevelBeLoaded(MenuScene);
