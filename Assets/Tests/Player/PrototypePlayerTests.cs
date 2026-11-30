@@ -66,6 +66,9 @@ namespace Dreamscape.Tests.Player
             Assert.That(motor.MaxAirJumps, Is.EqualTo(1));
             yield return RunTo(new Vector3(-17.75f, 0f, 1f));
             yield return RunTo(new Vector3(-1f, 0f, 1f));
+            motor.SetMoveInput(Vector3.zero);
+            motor.SetSprint(false);
+            yield return new WaitUntil(() => motor.SprintStamina >= 0.999f);
             yield return RunTo(new Vector3(-1f, 0f, 4.25f));
             yield return RunTo(new Vector3(-4.1f, 0f, 5.5f));
             yield return RunTo(new Vector3(-4.1f, 0.25f, 6.75f));
@@ -74,6 +77,10 @@ namespace Dreamscape.Tests.Player
             yield return JumpTo(new Vector3(-5.5f, 1.90f, 10.1f), true);
             yield return RunTo(new Vector3(-5.5f, 1.90f, 12.72f));
             yield return JumpTo(new Vector3(-5.5f, 3.55f, 14.1f), true);
+            yield return RunTo(new Vector3(-5.5f, 3.55f, 16f));
+            motor.SetMoveInput(Vector3.zero);
+            motor.SetSprint(false);
+            yield return new WaitUntil(() => motor.SprintStamina >= 0.999f);
             yield return RunTo(new Vector3(-5.5f, 3.55f, 17.85f));
             yield return JumpTo(new Vector3(-5.5f, 3.55f, 21.1f), false);
             yield return RunTo(new Vector3(-5.5f, 3.55f, 24f));

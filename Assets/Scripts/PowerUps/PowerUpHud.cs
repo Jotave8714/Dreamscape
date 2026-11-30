@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Dreamscape.CameraSystem;
 using Dreamscape.Characters;
 using UnityEngine;
 using UnityEngine.UI;
@@ -45,6 +46,7 @@ namespace Dreamscape.PowerUps
         Font font;
         RectTransform windRoot;
         Camera boostedCamera;
+        FirstPersonCamera firstPerson;
         float baseFov;
         float windIntensity;
 
@@ -205,19 +207,29 @@ namespace Dreamscape.PowerUps
             Camera cam = Camera.main;
             if (cam != boostedCamera)
             {
+                RestoreFov();
                 boostedCamera = cam;
-                if (cam != null)
+                firstPerson = null;
+                if (cam != null && !cam.TryGetComponent(out firstPerson))
                     baseFov = cam.fieldOfView;
             }
-            if (cam != null && !cam.orthographic)
+            if (cam == null || cam.orthographic)
+                return;
+            if (firstPerson != null)
+                firstPerson.SetPowerFov(MaxFovKick * windIntensity);
+            else
                 cam.fieldOfView = baseFov + MaxFovKick * windIntensity;
         }
 
-        void OnDestroy()
+        void RestoreFov()
         {
-            if (boostedCamera != null)
+            if (firstPerson != null)
+                firstPerson.SetPowerFov(0f);
+            else if (boostedCamera != null)
                 boostedCamera.fieldOfView = baseFov;
         }
+
+        void OnDestroy() => RestoreFov();
 
         Text NewText(Transform parent, int size, TextAnchor alignment)
         {

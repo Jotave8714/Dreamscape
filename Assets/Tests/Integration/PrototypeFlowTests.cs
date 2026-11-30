@@ -169,6 +169,47 @@ namespace Dreamscape.Tests
         }
 
         [UnityTest]
+        public IEnumerator SprintStaminaCapsRunningAndRecoversWithSubtleFov()
+        {
+            yield return Load(FirstPhase);
+            CharacterMotor motor = PlayerMotor();
+            Camera camera = Camera.main;
+            float normalFov = camera.fieldOfView;
+            Transform hud = motor.transform.Find("Estamina");
+            var visibility = hud.GetComponent<CanvasGroup>();
+            var fill = (RectTransform)hud.Find("Trilho/Preenchimento");
+            Assert.That(visibility.alpha, Is.Zero);
+            Assert.That(hud.GetComponentsInChildren<Text>(true), Is.Empty);
+
+            Keys(Key.A, Key.LeftShift);
+            yield return new WaitForSeconds(0.45f);
+            Assert.That(camera.fieldOfView - normalFov, Is.InRange(2f, 3.1f));
+            Assert.That(visibility.alpha, Is.GreaterThan(0.9f));
+            Assert.That(fill.anchorMax.x, Is.EqualTo(motor.SprintStamina).Within(0.01f));
+
+            yield return new WaitForSeconds(2.05f);
+            Keys(Key.D, Key.LeftShift);
+            yield return new WaitForSeconds(2.28f);
+            Assert.That(motor.IsSprinting, Is.True);
+            yield return new WaitForSeconds(0.35f);
+            Assert.That(motor.IsSprinting, Is.False);
+            Assert.That(motor.SprintStamina, Is.LessThan(0.02f));
+
+            yield return new WaitForSeconds(0.95f);
+            Assert.That(motor.IsSprinting, Is.False, "Segurar Shift não deve relançar a corrida.");
+            Assert.That(motor.SprintStamina, Is.GreaterThan(0.15f));
+            Assert.That(camera.fieldOfView, Is.EqualTo(normalFov).Within(0.05f));
+
+            Keys();
+            yield return new WaitForSeconds(1.7f);
+            Assert.That(motor.SprintStamina, Is.EqualTo(1f));
+            Assert.That(visibility.alpha, Is.LessThan(0.05f));
+            Keys(Key.A, Key.LeftShift);
+            yield return new WaitForSeconds(0.3f);
+            Assert.That(motor.IsSprinting, Is.True);
+        }
+
+        [UnityTest]
         public IEnumerator SprintArmsAlternateOnlyWhileRunningAndHideAfterRelease()
         {
             yield return Load(FirstPhase);

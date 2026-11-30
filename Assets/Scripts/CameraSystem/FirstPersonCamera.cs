@@ -21,6 +21,11 @@ namespace Dreamscape.CameraSystem
         float pitch;
         bool wasPaused;
         SprintArms sprintArms;
+        CharacterMotor motor;
+        Camera view;
+        float normalFov, sprintFov, powerFov;
+
+        internal void SetPowerFov(float offset) => powerFov = offset;
 
         void Awake()
         {
@@ -28,10 +33,12 @@ namespace Dreamscape.CameraSystem
                 character = GetComponentInParent<CharacterController>();
             look = InputSystem.actions?.FindAction("Player/Look", true);
             yaw = transform.eulerAngles.y;
-            if (character != null && character.TryGetComponent(out CharacterMotor motor))
+            view = GetComponent<Camera>();
+            normalFov = view.fieldOfView;
+            if (character != null && character.TryGetComponent(out motor))
             {
                 sprintArms = gameObject.AddComponent<SprintArms>();
-                sprintArms.Initialize(motor, GetComponent<Camera>());
+                sprintArms.Initialize(motor, view);
             }
         }
 
@@ -92,6 +99,12 @@ namespace Dreamscape.CameraSystem
                 return;
             Vector3 eye = character.center + Vector3.up * (character.height * 0.5f - eyeInset);
             transform.position = character.transform.TransformPoint(eye);
+            if (motor != null && !view.orthographic && !GamePause.IsPaused)
+            {
+                bool running = motor.IsSprinting && motor.HorizontalSpeed > motor.WalkSpeed * 0.55f;
+                sprintFov = Mathf.MoveTowards(sprintFov, running ? 3f : 0f, 12f * Time.deltaTime);
+                view.fieldOfView = normalFov + Mathf.Max(sprintFov, powerFov);
+            }
             // O motor gira o corpo ao andar; a direção da visão permanece independente.
             transform.rotation = Quaternion.Euler(pitch, yaw, 0f);
         }
