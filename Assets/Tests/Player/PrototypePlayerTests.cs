@@ -62,7 +62,7 @@ namespace Dreamscape.Tests.Player
             yield return new WaitForSeconds(0.65f);
             Assert.That(door.IsOpen, Is.True);
             yield return RunTo(new Vector3(-17.75f, 0f, 1f));
-            yield return RunTo(new Vector3(-18.97f, 0f, 0.06f));
+            yield return RunTo(new Vector3(-18.48f, 0f, 0.06f));
             Assert.That(motor.MaxAirJumps, Is.EqualTo(1));
             yield return RunTo(new Vector3(-17.75f, 0f, 1f));
             yield return RunTo(new Vector3(-1f, 0f, 1f));

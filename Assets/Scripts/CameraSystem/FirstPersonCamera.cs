@@ -1,3 +1,4 @@
+using Dreamscape.Characters;
 using Dreamscape.Core;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -19,6 +20,7 @@ namespace Dreamscape.CameraSystem
         float yaw;
         float pitch;
         bool wasPaused;
+        SprintArms sprintArms;
 
         void Awake()
         {
@@ -26,15 +28,29 @@ namespace Dreamscape.CameraSystem
                 character = GetComponentInParent<CharacterController>();
             look = InputSystem.actions?.FindAction("Player/Look", true);
             yaw = transform.eulerAngles.y;
+            if (character != null && character.TryGetComponent(out CharacterMotor motor))
+            {
+                sprintArms = gameObject.AddComponent<SprintArms>();
+                sprintArms.Initialize(motor, GetComponent<Camera>());
+            }
         }
 
         void OnEnable()
         {
             look?.Enable();
+            if (sprintArms != null)
+                sprintArms.enabled = true;
             SetCursorLocked(!GamePause.IsPaused);
         }
 
-        void OnDisable() => SetCursorLocked(false);
+        void OnDisable()
+        {
+            SetCursorLocked(false);
+            if (sprintArms == null)
+                return;
+            sprintArms.Hide();
+            sprintArms.enabled = false;
+        }
 
         void Update()
         {
