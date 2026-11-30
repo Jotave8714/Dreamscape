@@ -84,6 +84,8 @@ namespace Dreamscape.EditorTools
             var bridge = UnityEngine.Object.FindAnyObjectByType<TemporaryBridge>();
             if (bridge == null)
                 throw new InvalidOperationException("Ponte temporária ausente na Fase 2.");
+            DressServiceBay(station, tile, metal, copper, teal, amber);
+            DressBridge(station, metal, copper, teal, amber);
             var signals = new GameObject("Sinal de tempo da ponte", typeof(StationTimer));
             signals.transform.SetParent(station, false);
             Renderer[] lamps = new Renderer[5];
@@ -103,6 +105,63 @@ namespace Dreamscape.EditorTools
             if (!EditorSceneManager.SaveScene(scene))
                 throw new InvalidOperationException("Não foi possível salvar a estação da Fase 2.");
             AssetDatabase.SaveAssets();
+        }
+
+        static void DressServiceBay(Transform station, Material tile, Material metal, Material copper,
+            Material teal, Material amber)
+        {
+            var pickup = Required("Coletavel de velocidade [DS11]");
+            pickup.transform.position = new Vector3(-9.16f, 1.07f, 12.48f);
+            PowerRelic.Dress(pickup, speed: true);
+            Light light = Required("Luz - Coletavel de velocidade [DS11]").GetComponent<Light>();
+            light.transform.position = new Vector3(-9.23f, 1.55f, 12.5f);
+            light.color = new Color(0.26f, 0.85f, 1f);
+            light.range = 2.9f;
+
+            Piece(station, "Piso da baia", new Vector3(-9.325f, -0.25f, 12.38f),
+                new Vector3(2.65f, 0.5f, 4.05f), tile, solid: true);
+            Piece(station, "Divisória da oficina", new Vector3(-9.05f, 1.35f, 10.68f),
+                new Vector3(2.7f, 2.7f, 0.25f), metal, solid: true);
+            Piece(station, "Painel traseiro da baia", new Vector3(-9.05f, 1.35f, 14.29f),
+                new Vector3(2.7f, 2.7f, 0.25f), metal, solid: true);
+            Piece(station, "Forro da oficina", new Vector3(-9.04f, 2.77f, 12.49f),
+                new Vector3(2.7f, 0.16f, 3.75f), metal);
+            Piece(station, "Base do acumulador", new Vector3(-9.28f, 0.36f, 12.49f),
+                new Vector3(0.77f, 0.72f, 0.96f), metal);
+            Piece(station, "Aro do acumulador", new Vector3(-9.28f, 0.75f, 12.49f),
+                new Vector3(0.87f, 0.09f, 1.04f), copper);
+            Piece(station, "Luz do acumulador", new Vector3(-8.84f, 0.72f, 12.49f),
+                new Vector3(0.045f, 0.105f, 0.56f), teal);
+            Lamp(station, new Vector3(-8.13f, 0.67f, 11.46f), amber);
+            for (int i = 0; i < 3; i++)
+                Piece(station, "Marcas da baia", new Vector3(-7.2f - i * 0.49f, 0.017f, 12.48f),
+                    new Vector3(0.25f, 0.021f, 0.13f), teal);
+        }
+
+        static void DressBridge(Transform station, Material metal, Material copper, Material teal, Material amber)
+        {
+            for (int i = 1; i <= 4; i++)
+            {
+                var deck = Required($"Piso temporario {i} [DS09]").transform;
+                for (int side = -1; side <= 1; side += 2)
+                {
+                    string rail = $"Trilho luminoso {side}";
+                    Transform old = deck.Find(rail);
+                    if (old != null)
+                        UnityEngine.Object.DestroyImmediate(old.gameObject);
+                    Piece(deck, rail, new Vector3(side * 0.44f, 0.51f, 0f),
+                        new Vector3(0.028f, 0.065f, 0.94f), teal);
+                }
+            }
+            foreach (int side in new[] { -1, 1 })
+            {
+                Piece(station, "Coluna do portão de carga", new Vector3(-6f + side * 2.13f, 1.42f, 18.67f),
+                    new Vector3(0.26f, 2.85f, 0.32f), metal);
+                Piece(station, "Faixa do portão", new Vector3(-6f + side * 2.13f, 1.46f, 18.48f),
+                    new Vector3(0.12f, 1.90f, 0.09f), amber);
+            }
+            Piece(station, "Viga da ponte de carga", new Vector3(-6f, 3f, 18.67f),
+                new Vector3(4.50f, 0.28f, 0.32f), copper);
         }
 
         static void Rotor(Transform parent, Vector3 point, Material metal, Material copper)
@@ -129,10 +188,11 @@ namespace Dreamscape.EditorTools
             light.range = 7f;
         }
 
-        static GameObject Piece(Transform parent, string name, Vector3 position, Vector3 size, Material material)
+        static GameObject Piece(Transform parent, string name, Vector3 position, Vector3 size, Material material, bool solid = false)
         {
             var piece = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            UnityEngine.Object.DestroyImmediate(piece.GetComponent<Collider>());
+            if (!solid)
+                UnityEngine.Object.DestroyImmediate(piece.GetComponent<Collider>());
             piece.name = name;
             piece.transform.SetParent(parent, false);
             piece.transform.localPosition = position;

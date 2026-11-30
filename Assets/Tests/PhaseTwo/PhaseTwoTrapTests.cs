@@ -103,7 +103,7 @@ namespace Dreamscape.Tests
         public IEnumerator CollectingSpeedDoesNotStartTheBridge()
         {
             motor.enabled = false;
-            yield return ContactAt(new Vector3(0f, 0.05f, 3f));
+            yield return ContactAt(new Vector3(-9.16f, 0.05f, 12.48f));
             Assert.That(motor.SpeedMultiplier, Is.EqualTo(1.5f));
             Assert.That(Object.FindAnyObjectByType<SpeedPickup>(), Is.Null);
             Assert.That(bridge.HasStarted, Is.False);
@@ -194,7 +194,7 @@ namespace Dreamscape.Tests
                 collected |= previous.SpeedMultiplier > 1f;
                 yield return null;
             }
-            Assert.That(collected, Is.True, "O percurso deve passar pelo coletável real.");
+            Assert.That(collected, Is.False, "A rota direta não deve passar pelo poder escondido na baia.");
             Assert.That(previous == null, Is.True, "Correr reto deve levar à zona de queda e reiniciar.");
             yield return null;
             BindScene();
@@ -206,10 +206,16 @@ namespace Dreamscape.Tests
         public IEnumerator PoweredPlayerCanWalkTheDetourAndRunAcrossTheBridge()
         {
             CharacterMotor original = motor;
-            yield return RunTo(new Vector3(0f, 0f, 3f));
-            Assert.That(motor.SpeedMultiplier, Is.EqualTo(1.5f));
             yield return RunTo(new Vector3(-6f, 0f, 7f));
+            yield return RunTo(new Vector3(-6f, 0f, 12.48f));
+            Assert.That(motor.SpeedMultiplier, Is.EqualTo(1f));
+            yield return RunTo(new Vector3(-9.16f, 0f, 12.48f));
+            Assert.That(motor.SpeedMultiplier, Is.EqualTo(1.5f));
+            yield return RunTo(new Vector3(-6f, 0f, 12.48f));
             yield return RunTo(new Vector3(-6f, 0f, 17f));
+            motor.SetMoveInput(Vector3.zero);
+            motor.SetSprint(false);
+            yield return new WaitForSeconds(2.7f);
             Assert.That(bridge.HasStarted, Is.False);
             yield return RunTo(new Vector3(-6f, 0f, 29f));
             Assert.That(motor, Is.SameAs(original));
@@ -239,7 +245,7 @@ namespace Dreamscape.Tests
             for (int attempt = 0; attempt < 3; attempt++)
             {
                 motor.enabled = false;
-                yield return ContactAt(new Vector3(0f, 0.05f, 3f));
+                yield return ContactAt(new Vector3(-9.16f, 0.05f, 12.48f));
                 Assert.That(motor.SpeedMultiplier, Is.EqualTo(1.5f));
                 yield return StartBridge();
                 yield return new WaitForSeconds(bridge.CollapseDelay + 0.1f);
