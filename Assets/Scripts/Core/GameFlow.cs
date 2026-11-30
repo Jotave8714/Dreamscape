@@ -15,6 +15,11 @@ namespace Dreamscape.Core
         public const string MenuScene = "MainMenu";
         public const string EndingScene = "PrototypeEnding";
         const string UnusedTemplateScene = "SampleScene"; // cena vazia do template da Unity
+        public const string IntroScene = "Cutscene_Abertura";
+        public const string FinalScene = "Cutscene_Final";
+
+        /// <summary>Os testes automáticos pulam as cutscenes (vão direto da escolha para a fase ou o encerramento).</summary>
+        public static bool SkipCutscenes;
 
         public static bool HasSave => SavedSceneAvailable(out _);
         public static bool CanStartNewGame => FirstPhase() != null;
@@ -30,7 +35,25 @@ namespace Dreamscape.Core
                 return;
             }
             SaveSystem.Delete();
-            LoadScene(first);
+            if (!SkipCutscenes && Application.CanStreamedLevelBeLoaded(IntroScene))
+                LoadScene(IntroScene);
+            else
+                LoadScene(first);
+        }
+
+        /// <summary>Fim da cutscene de abertura: começa a primeira fase.</summary>
+        public static void StartFirstPhase()
+        {
+            string first = FirstPhase();
+            if (first != null) LoadScene(first);
+            else if (MenuAvailable) LoadScene(MenuScene);
+        }
+
+        /// <summary>Fim da cutscene final: apaga o save e mostra o encerramento.</summary>
+        public static void FinishGame()
+        {
+            SaveSystem.Delete();
+            LoadScene(Application.CanStreamedLevelBeLoaded(EndingScene) ? EndingScene : MenuScene);
         }
 
         public static void Continue()
@@ -57,6 +80,9 @@ namespace Dreamscape.Core
                 next = Application.CanStreamedLevelBeLoaded(EndingScene) ? EndingScene : MenuAvailable ? MenuScene : null;
             if (next == null)
                 return false;
+            // depois da última fase vem a cutscene final, que leva ao encerramento
+            if (next == EndingScene && !SkipCutscenes && Application.CanStreamedLevelBeLoaded(FinalScene))
+                next = FinalScene;
 
             GateCrossing.StartCrossing(next);
             return true;
@@ -74,6 +100,7 @@ namespace Dreamscape.Core
         /// <summary>Verdadeiro para cenas jogáveis (fora menu, template e encerramento) presentes no build.</summary>
         public static bool IsPhase(string scene) =>
             !string.IsNullOrEmpty(scene) && scene != MenuScene && scene != UnusedTemplateScene && scene != EndingScene &&
+            !scene.StartsWith("Cutscene_") &&
             Application.CanStreamedLevelBeLoaded(scene);
 
         static void LoadScene(string scene)
@@ -104,7 +131,7 @@ namespace Dreamscape.Core
                 string name = SceneName(i);
                 if (name == EndingScene)
                     return null;
-                if (name != MenuScene && name != UnusedTemplateScene)
+                if (name != MenuScene && name != UnusedTemplateScene && !name.StartsWith("Cutscene_"))
                     return name;
             }
             return null;

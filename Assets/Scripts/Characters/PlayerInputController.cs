@@ -41,8 +41,7 @@ namespace Dreamscape.Characters
         void Awake()
         {
             motor = GetComponent<CharacterMotor>();
-            motor.EnableSprintStamina();
-            SprintStaminaHud.Attach(motor);
+            // corrida sem limite de estamina (decisão de design); o motor ainda suporta estamina se for preciso
             AssignAnimatorController();
             InputActionAsset asset = actions != null ? actions : InputSystem.actions;
             if (asset == null)
