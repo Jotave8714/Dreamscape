@@ -19,23 +19,24 @@ namespace Dreamscape.EditorTools
         {
             var scene = EditorSceneManager.OpenScene(PhaseOneGraphSetup.ScenePath);
             var floor = MaterialAt(FloorPath);
+            var step = MaterialAt("Assets/Design/DS02/Seguro.mat");
             var frame = MaterialAt(FramePath);
             Transform layout = Required("N0 - Entrada e checkpoint").transform.parent;
 
             Surface("N0 - Entrada e checkpoint", 3f, 6f, 18f, 0f, floor);
-            Surface("N2 - Aproximacao da falsa saida", 7.5f, 3f, 7f, 0f, floor);
-            Surface("N3 - Plataforma A", 10.5f, 3f, 7f, 0f, floor);
-            var falseFloor = Surface("T0 - Chao falso - ceder ao pisar [DS08]", 14.5f, 5f, 7f, 0f, floor);
+            Surface("N2 - Aproximacao da falsa saida", 6.5f, 1f, 3.6f, 0f, floor, 4.75f);
+            Surface("N3 - Plataforma A", 7.5f, 3f, 4f, 0.25f, step, -5.5f);
+            var falseFloor = Ramp("T0 - Chao falso - ceder ao pisar [DS08]", 4.75f, 7f, 20f, floor);
             if (!falseFloor.TryGetComponent(out CrumblingFloor trap))
                 trap = falseFloor.AddComponent<CrumblingFloor>();
             var crumble = new SerializedObject(trap);
-            crumble.FindProperty("delay").floatValue = 0.1f;
+            crumble.FindProperty("delay").floatValue = 0.24f;
             crumble.FindProperty("shake").floatValue = 0f;
             crumble.FindProperty("reactToAirbornePlayers").boolValue = true;
             crumble.ApplyModifiedPropertiesWithoutUndo();
-            Ramp("N4 - Plataforma B [exige pulo duplo - calibrar]", 17f, 20.4f, floor);
-            Surface("N5 - Plataforma C", 21.7f, 2.6f, 7f, 1.95f, floor);
-            Surface("N6 - Patamar final", 26f, 6f, 18f, 3.55f, floor);
+            Surface("N4 - Plataforma B [exige pulo duplo - calibrar]", 11f, 4f, 4f, 1.90f, step, -5.5f);
+            Surface("N5 - Plataforma C", 16.5f, 7f, 4f, 3.55f, step, -5.5f);
+            Surface("N6 - Patamar final", 24.5f, 9f, 18f, 3.55f, floor);
 
             foreach (var label in UnityEngine.Object.FindObjectsByType<TextMesh>(FindObjectsInactive.Include))
                 if (label.gameObject.scene == scene)
@@ -69,11 +70,11 @@ namespace Dreamscape.EditorTools
             pickupLight.shadows = LightShadows.Hard;
 
             Marker("N1 Coletavel", -8.05f, 0f, 5.1f);
-            Marker("N2 Isca", 0f, 0f, 7.5f);
-            Marker("T0 Chao falso", 0f, 0f, 14.5f);
-            Marker("N3 Plataforma A", 0f, 0f, 10.5f);
-            Marker("N4 Plataforma B", 0f, RampHeight(17.6f), 17.6f);
-            Marker("N5 Plataforma C", 0f, 1.95f, 21.7f);
+            Marker("N2 Isca", 4.75f, 0f, 6.5f);
+            Marker("T0 Chao falso", 4.75f, 1.775f, 13.5f);
+            Marker("N3 Plataforma A", -5.5f, 0.25f, 7.5f);
+            Marker("N4 Plataforma B", -5.5f, 1.90f, 11f);
+            Marker("N5 Plataforma C", -5.5f, 3.55f, 16.5f);
             Marker("N6 Patamar final", 0f, 3.55f, 26f);
             Marker("N7 Conclusao", 0f, 3.55f, 28f);
             PhaseOneGraphSetup.SetupActiveScene();
@@ -82,27 +83,26 @@ namespace Dreamscape.EditorTools
                 throw new InvalidOperationException("Não foi possível salvar a Fase 1.");
         }
 
-        static GameObject Surface(string name, float z, float length, float width, float y, Material material)
+        static GameObject Surface(string name, float z, float length, float width, float y, Material material, float x = 0f)
         {
             var surface = Required(name);
-            surface.transform.SetPositionAndRotation(new Vector3(0f, y - 0.25f, z), Quaternion.identity);
+            surface.transform.SetPositionAndRotation(new Vector3(x, y - 0.25f, z), Quaternion.identity);
             surface.transform.localScale = new Vector3(width, 0.5f, length);
             surface.GetComponent<Renderer>().sharedMaterial = material;
             return surface;
         }
 
-        static float RampHeight(float z) => Mathf.Lerp(0f, 0.35f, (z - 17f) / 3.4f);
-
-        static void Ramp(string name, float start, float end, Material material)
+        static GameObject Ramp(string name, float x, float start, float end, Material material)
         {
             var ramp = Required(name);
-            Vector3 a = new Vector3(0f, RampHeight(start), start);
-            Vector3 b = new Vector3(0f, RampHeight(end), end);
+            Vector3 a = new Vector3(x, 0f, start);
+            Vector3 b = new Vector3(x, 3.55f, end);
             Vector3 rise = b - a;
             Quaternion slope = Quaternion.Euler(-Mathf.Atan2(rise.y, rise.z) * Mathf.Rad2Deg, 0f, 0f);
             ramp.transform.SetPositionAndRotation((a + b) * 0.5f - slope * Vector3.up * 0.25f, slope);
-            ramp.transform.localScale = new Vector3(7f, 0.5f, rise.magnitude);
+            ramp.transform.localScale = new Vector3(3.6f, 0.5f, rise.magnitude);
             ramp.GetComponent<Renderer>().sharedMaterial = material;
+            return ramp;
         }
 
         static void ConfigureBoundaries(Transform layout)
