@@ -75,6 +75,8 @@ namespace Dreamscape.Tests.Player
             yield return JumpTo(new Vector3(-5.5f, 1.90f, 10.1f), true);
             yield return RunTo(new Vector3(-5.5f, 1.90f, 12.72f));
             yield return JumpTo(new Vector3(-5.5f, 3.55f, 14.1f), true);
+            yield return RunTo(new Vector3(-5.5f, 3.55f, 17.85f));
+            yield return JumpTo(new Vector3(-5.5f, 3.55f, 21.1f), false);
             yield return RunTo(new Vector3(-5.5f, 3.55f, 24f));
             yield return RunTo(new Vector3(0f, 3.55f, 26f));
             yield return WalkThroughExit("DS09_Fase2_Jogavel");

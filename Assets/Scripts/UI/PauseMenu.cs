@@ -82,6 +82,8 @@ namespace Dreamscape.UI
             GamePause.Pause();
             // sem isso, Espaço no menu pediria um pulo com o tempo parado e ele sairia ao despausar
             pausedPlayer.SetInputEnabled(false);
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
 
             EnsureEventSystem();
             restartButton.interactable = SceneManager.GetActiveScene().buildIndex >= 0;
@@ -101,8 +103,12 @@ namespace Dreamscape.UI
 
         void Restart()
         {
+            int sceneIndex = SceneManager.GetActiveScene().buildIndex;
+            if (sceneIndex < 0)
+                return;
+
             Close();
-            SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex, LoadSceneMode.Single);
+            SceneManager.LoadScene(sceneIndex, LoadSceneMode.Single);
         }
 
         void BackToMenu()
