@@ -14,19 +14,25 @@ namespace Dreamscape.EditorTools
         const string FramePath = "Assets/Design/Fases/Kit_Madeira.mat";
         const string HandlePath = "Assets/Design/Fases/Kit_Latao.mat";
         const string RoomName = "Sala de manutenção";
+        const float RoomOffset = -8f;
 
         public static void Apply()
         {
             var scene = EditorSceneManager.OpenScene(PhaseOneGraphSetup.ScenePath);
             var floor = MaterialAt(FloorPath);
-            var step = MaterialAt("Assets/Design/DS02/Seguro.mat");
             var frame = MaterialAt(FramePath);
             Transform layout = Required("N0 - Entrada e checkpoint").transform.parent;
+            var carpet = PhaseOneInterior.Finish("Carpete de linho", new Color(0.57f, 0.43f, 0.28f),
+                new Color(0.90f, 0.78f, 0.57f), woven: true);
+            var stone = PhaseOneInterior.Finish("Ardósia", new Color(0.16f, 0.21f, 0.21f),
+                new Color(0.37f, 0.40f, 0.34f));
+            var moss = PhaseOneInterior.Finish("Musgo", new Color(0.20f, 0.28f, 0.13f),
+                new Color(0.53f, 0.55f, 0.24f));
 
-            Surface("N0 - Entrada e checkpoint", 3f, 6f, 18f, 0f, floor);
-            Surface("N2 - Aproximacao da falsa saida", 6.5f, 1f, 3.6f, 0f, floor, 4.75f);
-            Surface("N3 - Plataforma A", 7.5f, 3f, 4f, 0.25f, step, -5.5f);
-            var falseFloor = Ramp("T0 - Chao falso - ceder ao pisar [DS08]", 4.75f, 7f, 20f, floor);
+            Surface("N0 - Entrada e checkpoint", -2f, 16f, 18f, 0f, floor);
+            Surface("N2 - Aproximacao da falsa saida", 6.5f, 1f, 3.6f, 0f, carpet, 4.75f);
+            var stepA = Surface("N3 - Plataforma A", 7.5f, 3f, 4f, 0.25f, stone, -5.5f);
+            var falseFloor = Ramp("T0 - Chao falso - ceder ao pisar [DS08]", 4.75f, 7f, 20f, carpet);
             if (!falseFloor.TryGetComponent(out CrumblingFloor trap))
                 trap = falseFloor.AddComponent<CrumblingFloor>();
             var crumble = new SerializedObject(trap);
@@ -34,9 +40,14 @@ namespace Dreamscape.EditorTools
             crumble.FindProperty("shake").floatValue = 0f;
             crumble.FindProperty("reactToAirbornePlayers").boolValue = true;
             crumble.ApplyModifiedPropertiesWithoutUndo();
-            Surface("N4 - Plataforma B [exige pulo duplo - calibrar]", 11f, 4f, 4f, 1.90f, step, -5.5f);
-            Surface("N5 - Plataforma C", 16.5f, 7f, 4f, 3.55f, step, -5.5f);
+            var stepB = Surface("N4 - Plataforma B [exige pulo duplo - calibrar]", 11f, 4f, 4f, 1.90f, stone, -5.5f);
+            var stepC = Surface("N5 - Plataforma C", 16.5f, 7f, 4f, 3.55f, stone, -5.5f);
             Surface("N6 - Patamar final", 24.5f, 9f, 18f, 3.55f, floor);
+            Transform interior = BuildInterior(layout, frame);
+            RehangLibraryDecor();
+            PhaseOneInterior.AddStone(stepA, interior, stone, moss);
+            PhaseOneInterior.AddStone(stepB, interior, stone, moss);
+            PhaseOneInterior.AddStone(stepC, interior, stone, moss);
 
             foreach (var label in UnityEngine.Object.FindObjectsByType<TextMesh>(FindObjectsInactive.Include))
                 if (label.gameObject.scene == scene)
@@ -61,15 +72,16 @@ namespace Dreamscape.EditorTools
             Transform room = new GameObject(RoomName).transform;
             room.SetParent(layout, false);
             BuildRoom(room, frame, MaterialAt(HandlePath));
+            room.position += Vector3.forward * RoomOffset;
             ConfigureBoundaries(layout);
 
-            Required("N1 - Coletavel pulo duplo [DS10]").transform.position = new Vector3(-8.05f, 0.85f, 5.1f);
+            Required("N1 - Coletavel pulo duplo [DS10]").transform.position = new Vector3(-8.05f, 0.85f, 5.1f + RoomOffset);
             var pickupLight = Required("Luz - N1 - Coletavel pulo duplo [DS10]").GetComponent<Light>();
-            pickupLight.transform.position = new Vector3(-8f, 1.8f, 4.9f);
+            pickupLight.transform.position = new Vector3(-8f, 1.8f, 4.9f + RoomOffset);
             pickupLight.range = 2f;
             pickupLight.shadows = LightShadows.Hard;
 
-            Marker("N1 Coletavel", -8.05f, 0f, 5.1f);
+            Marker("N1 Coletavel", -8.05f, 0f, 5.1f + RoomOffset);
             Marker("N2 Isca", 4.75f, 0f, 6.5f);
             Marker("T0 Chao falso", 4.75f, 1.775f, 13.5f);
             Marker("N3 Plataforma A", -5.5f, 0.25f, 7.5f);
@@ -77,10 +89,12 @@ namespace Dreamscape.EditorTools
             Marker("N5 Plataforma C", -5.5f, 3.55f, 16.5f);
             Marker("N6 Patamar final", 0f, 3.55f, 26f);
             Marker("N7 Conclusao", 0f, 3.55f, 28f);
+            Physics.SyncTransforms();
             PhaseOneGraphSetup.SetupActiveScene();
 
             if (!EditorSceneManager.SaveScene(scene))
                 throw new InvalidOperationException("Não foi possível salvar a Fase 1.");
+            AssetDatabase.SaveAssets();
         }
 
         static GameObject Surface(string name, float z, float length, float width, float y, Material material, float x = 0f)
@@ -90,6 +104,93 @@ namespace Dreamscape.EditorTools
             surface.transform.localScale = new Vector3(width, 0.5f, length);
             surface.GetComponent<Renderer>().sharedMaterial = material;
             return surface;
+        }
+
+        static Transform BuildInterior(Transform layout, Material trim)
+        {
+            const string name = "Interior da biblioteca";
+            Transform old = layout.Find(name);
+            if (old != null)
+                UnityEngine.Object.DestroyImmediate(old.gameObject);
+            var inside = new GameObject(name).transform;
+            inside.SetParent(layout, false);
+            var plaster = PhaseOneInterior.Finish("Reboco ocre", new Color(0.36f, 0.24f, 0.11f),
+                new Color(0.61f, 0.45f, 0.23f));
+            var ceiling = PhaseOneInterior.Finish("Teto fumê", new Color(0.13f, 0.095f, 0.067f),
+                new Color(0.26f, 0.18f, 0.11f));
+            var darkness = PhaseOneInterior.Finish("Escuridão do vão", new Color(0.012f, 0.010f, 0.018f),
+                Color.black, unlit: true);
+            var lamp = PhaseOneInterior.Finish("Vidro âmbar", new Color(0.82f, 0.49f, 0.21f),
+                Color.white, unlit: true);
+
+            Wall("Limite inicial", new Vector3(0f, 4.6f, -10.15f), new Vector3(25f, 9.7f, 0.4f), plaster);
+            foreach (int side in new[] { -1, 1 })
+            {
+                Wall(side < 0 ? "Limite esquerdo" : "Limite direito", new Vector3(side * 12.15f, 4.6f, 9.5f),
+                    new Vector3(0.4f, 9.7f, 39.6f), plaster);
+                Block(inside, "Rodapé", new Vector3(side * 11.9f, 0.15f, 9.5f), new Vector3(0.10f, 0.3f, 39f), trim, false);
+                Block(inside, "Painel do vão", new Vector3(side * 9f, -3.75f, 13f),
+                    new Vector3(0.15f, 7f, 15f), darkness, false);
+                for (float z = -7f; z < 29f; z += 6.5f)
+                {
+                    Block(inside, "Pilastro", new Vector3(side * 11.9f, 4.65f, z),
+                        new Vector3(0.13f, 9.3f, 0.25f), trim, false);
+                    LowLight(inside, new Vector3(side * 11.85f, 0.92f, z + 0.65f), lamp);
+                }
+            }
+
+            Block(inside, "Teto fechado", new Vector3(0f, 9.48f, 9.5f), new Vector3(25f, 0.35f, 40f), ceiling, false);
+            Block(inside, "Parede do portal", new Vector3(0f, 4.65f, 29.38f), new Vector3(25f, 9.3f, 0.3f), plaster, false);
+            Block(inside, "Escuridão sob as rotas", new Vector3(0f, -7f, 13f), new Vector3(20f, 0.15f, 16f), darkness, false);
+            return inside;
+        }
+
+        static void RehangLibraryDecor()
+        {
+            // Move os grupos inteiros para conservar as instâncias, rotações e animações originais.
+            Marker("Livros flutuantes - Fase 1 oeste", -6.5f, 5.1f, 8.2f);
+            Marker("Livros flutuantes - Fase 1 leste", 7.2f, 5.2f, 10f);
+            Marker("Livros flutuantes - Fase 1 patamar oeste", -7f, 6.25f, 21.3f);
+            Marker("Livros flutuantes - Fase 1 alem da porta oeste", -4.8f, 6.6f, 26.2f);
+            Marker("Livros flutuantes - Fase 1 alem da porta leste", 5.7f, 6.4f, 26.8f);
+            Marker("Relogio - Fase 1 horizonte", 0f, 7.27f, 28.1f);
+            Marker("Relogio - Fase 1 oeste", -8.2f, 5.6f, 15.5f);
+            Marker("Paginas flutuantes - Fase 1 relogio", 0f, 7.27f, 27.15f);
+            Marker("Particulas de sonho - Fase 1 oeste", -7f, 3.6f, 13.8f);
+            Marker("Particulas de sonho - Fase 1 fundo", 0f, 5f, 26.8f);
+            Marker("Particulas de sonho - Fase 1 ceu", 0f, 7.6f, 14.5f);
+
+            foreach (var shelf in UnityEngine.Object.FindObjectsByType<Transform>())
+            {
+                if (!shelf.name.StartsWith("Estante - ", StringComparison.Ordinal))
+                    continue;
+                Vector3 p = shelf.position;
+                if (Mathf.Abs(p.x) < 11f)
+                    continue;
+                shelf.position = new Vector3(Mathf.Sign(p.x) * 10.8f, Mathf.Max(0.15f, p.y), Mathf.Min(28.6f, p.z));
+            }
+        }
+
+        static void Wall(string name, Vector3 position, Vector3 scale, Material material)
+        {
+            GameObject wall = Required(name);
+            wall.transform.SetPositionAndRotation(position, Quaternion.identity);
+            wall.transform.localScale = scale;
+            wall.GetComponent<Renderer>().sharedMaterial = material;
+        }
+
+        static void LowLight(Transform parent, Vector3 position, Material material)
+        {
+            Block(parent, "Arandela baixa", position, new Vector3(0.14f, 0.12f, 0.5f), material, false);
+            var source = new GameObject("Luz baixa âmbar", typeof(Light));
+            source.transform.SetParent(parent, false);
+            source.transform.position = new Vector3(position.x * 0.94f, position.y, position.z);
+            var light = source.GetComponent<Light>();
+            light.type = LightType.Point;
+            light.color = new Color(1f, 0.68f, 0.36f);
+            light.range = 5.2f;
+            light.intensity = 1.75f;
+            light.shadows = LightShadows.None;
         }
 
         static GameObject Ramp(string name, float x, float start, float end, Material material)
@@ -113,9 +214,9 @@ namespace Dreamscape.EditorTools
                 UnityEngine.Object.DestroyImmediate(old.gameObject);
             var bounds = new GameObject(name).transform;
             bounds.SetParent(layout, false);
-            Boundary(bounds, "Oeste", new Vector3(-9.25f, 2f, 14.5f), new Vector3(0.5f, 12f, 29.5f));
-            Boundary(bounds, "Leste", new Vector3(9.25f, 2f, 14.5f), new Vector3(0.5f, 12f, 29.5f));
-            Boundary(bounds, "Atrás", new Vector3(0f, 2f, -0.25f), new Vector3(18f, 12f, 0.5f));
+            Boundary(bounds, "Oeste", new Vector3(-9.25f, 2f, 9.5f), new Vector3(0.5f, 12f, 39.5f));
+            Boundary(bounds, "Leste", new Vector3(9.25f, 2f, 9.5f), new Vector3(0.5f, 12f, 39.5f));
+            Boundary(bounds, "Atrás", new Vector3(0f, 2f, -10.25f), new Vector3(18f, 12f, 0.5f));
             Boundary(bounds, "Fundo", new Vector3(0f, 2f, 29.25f), new Vector3(18f, 12f, 0.5f));
 
             var zone = Required("Zona de queda [DS07 - restaurar mundo e poder]");
