@@ -14,7 +14,7 @@ namespace Dreamscape.EditorTools
         const string FramePath = "Assets/Design/Fases/Kit_Madeira.mat";
         const string HandlePath = "Assets/Design/Fases/Kit_Latao.mat";
         const string RoomName = "Sala de manutenção";
-        static readonly Vector3 GalleryOffset = Vector3.left * 1.25f;
+        static readonly Vector3 GalleryOffset = Vector3.left * 8.95f;
         static readonly Vector3 GalleryDoorway = new Vector3(-7.2f, 0f, 1f) + GalleryOffset;
 
         public static void Apply()
@@ -30,7 +30,7 @@ namespace Dreamscape.EditorTools
             var moss = PhaseOneInterior.Finish("Musgo", new Color(0.20f, 0.28f, 0.13f),
                 new Color(0.53f, 0.55f, 0.24f));
 
-            Surface("N0 - Entrada e checkpoint", 2.5f, 7f, 22.05f, 0f, floor, -2.025f);
+            Surface("N0 - Entrada e checkpoint", 2.5f, 7f, 29.75f, 0f, floor, -5.875f);
             Surface("N2 - Aproximacao da falsa saida", 6.5f, 1f, 3.6f, 0f, carpet, 4.75f);
             var stepA = Surface("N3 - Plataforma A", 7.5f, 3f, 3.2f, 0.25f, stone, -5.25f);
             var falseFloor = Ramp("T0 - Chao falso - ceder ao pisar [DS08]", 4.75f, 7f, 20f, carpet);
@@ -46,6 +46,9 @@ namespace Dreamscape.EditorTools
             Surface("N6 - Patamar final", 24.5f, 9f, 18f, 3.55f, floor);
             Transform interior = BuildInterior(layout, frame);
             RehangLibraryDecor();
+            Marker("Estante - Fundo oeste 2", -10.9f, 0.15f, 5.3f);
+            Marker("Estante - Fundo oeste 3", -14.6f, 0.15f, 5.3f);
+            Marker("Estante - Balcao oeste z3", -18.3f, 0.15f, 5.3f);
             PhaseOneInterior.AddStone(stepA, interior, stone, moss, 1);
             PhaseOneInterior.AddStone(stepB, interior, stone, moss, 2);
             PhaseOneInterior.AddStone(stepC, interior, stone, moss, 3);
@@ -122,19 +125,19 @@ namespace Dreamscape.EditorTools
                 new Color(0.61f, 0.45f, 0.23f));
             var ceiling = PhaseOneInterior.Finish("Teto fumê", new Color(0.13f, 0.095f, 0.067f),
                 new Color(0.26f, 0.18f, 0.11f));
-            var darkness = PhaseOneInterior.Finish("Escuridão do vão", new Color(0.012f, 0.010f, 0.018f),
+            var darkness = PhaseOneInterior.Finish("Preto do vão", Color.black,
                 Color.black, unlit: true);
             var lamp = PhaseOneInterior.Finish("Vidro âmbar", new Color(0.82f, 0.49f, 0.21f),
                 Color.white, unlit: true);
 
-            Wall("Limite inicial", new Vector3(0f, 4.6f, -1.15f), new Vector3(27f, 9.7f, 0.4f), plaster);
+            Wall("Limite inicial", new Vector3(-4.25f, 4.6f, -1.15f), new Vector3(33.5f, 9.7f, 0.4f), plaster);
             foreach (int side in new[] { -1, 1 })
             {
-                Wall(side < 0 ? "Limite esquerdo" : "Limite direito", new Vector3(side < 0 ? -13.4f : 12.15f, 4.6f, 14.1f),
-                    new Vector3(0.4f, 9.7f, 30.5f), plaster);
+                Wall(side < 0 ? "Limite esquerdo" : "Limite direito", new Vector3(side < 0 ? -13.4f : 12.15f, 4.6f, side < 0 ? 17.65f : 14.1f),
+                    new Vector3(0.4f, 9.7f, side < 0 ? 23.5f : 30.5f), plaster);
                 Block(inside, "Rodapé", new Vector3(side * 11.9f, 0.15f, 9.5f), new Vector3(0.10f, 0.3f, 39f), trim, false);
-                Block(inside, "Painel do vão", new Vector3(side * 9f, -3.75f, 13f),
-                    new Vector3(0.15f, 7f, 15f), darkness, false);
+                Block(inside, "Painel do vão", new Vector3(side * 9f, -2.8f, 17.65f),
+                    new Vector3(0.15f, 5.4f, 23.3f), darkness, false);
                 for (float z = 2f; z < 29f; z += 6.5f)
                 {
                     Block(inside, "Pilastro", new Vector3(side * 11.9f, 4.65f, z),
@@ -145,7 +148,13 @@ namespace Dreamscape.EditorTools
 
             Block(inside, "Teto fechado", new Vector3(0f, 9.48f, 4.5f), new Vector3(27f, 0.35f, 50f), ceiling, false);
             Block(inside, "Parede do portal", new Vector3(0f, 4.65f, 29.38f), new Vector3(25f, 9.3f, 0.3f), plaster, false);
-            Block(inside, "Escuridão sob as rotas", new Vector3(0f, -7f, 13f), new Vector3(20f, 0.15f, 16f), darkness, false);
+            Block(inside, "Escuridão sob as rotas", new Vector3(0f, -1.25f, 17.65f), new Vector3(18.15f, 0.15f, 23.3f), darkness, false);
+            Block(inside, "Parede externa da galeria", new Vector3(-20.9f, 1.9f, 2.5f),
+                new Vector3(0.25f, 3.8f, 7.3f), plaster);
+            Block(inside, "Parede atrás das estantes", new Vector3(-15.15f, 1.9f, 6.1f),
+                new Vector3(11.5f, 3.8f, 0.25f), plaster);
+            Block(inside, "Fechamento do vão", new Vector3(0f, -0.7f, 29.25f),
+                new Vector3(18.2f, 1.4f, 0.2f), darkness, false);
             return inside;
         }
 
@@ -195,6 +204,10 @@ namespace Dreamscape.EditorTools
                 LowLight(gallery, new Vector3(x, 1.08f, -0.75f), lamp);
                 LowLight(gallery, new Vector3(x, 0.62f, 3.15f), lamp);
             }
+            Block(gallery, "Travessa junto às estantes", new Vector3(-1.7f, 3.53f, 1.2f),
+                new Vector3(0.28f, 0.45f, 4.4f), wood, false);
+            Block(gallery, "Moldura junto às estantes", new Vector3(-1.7f, 1.76f, 3.34f),
+                new Vector3(0.26f, 3.52f, 0.23f), wood, false);
             gallery.localPosition = GalleryOffset;
             Block(parent, "Alizar da sala", GalleryDoorway + new Vector3(0.14f, 2.48f, 0f),
                 new Vector3(0.14f, 0.24f, 1.65f), wood, false);
@@ -279,7 +292,7 @@ namespace Dreamscape.EditorTools
             Boundary(bounds, "Oeste da galeria", new Vector3(-11.5f, 2f, 2.25f) + GalleryOffset, new Vector3(0.5f, 12f, 7.5f));
             Boundary(bounds, "Oeste", new Vector3(-9.25f, 2f, 17.75f), new Vector3(0.5f, 12f, 23.5f));
             Boundary(bounds, "Leste", new Vector3(9.25f, 2f, 14f), new Vector3(0.5f, 12f, 31f));
-            Boundary(bounds, "Atrás", new Vector3(0f, 2f, -1.25f), new Vector3(27f, 12f, 0.5f));
+            Boundary(bounds, "Atrás", new Vector3(-4.25f, 2f, -1.25f), new Vector3(33.5f, 12f, 0.5f));
             Boundary(bounds, "Fundo", new Vector3(0f, 2f, 29.25f), new Vector3(18f, 12f, 0.5f));
 
             var zone = Required("Zona de queda [DS07 - restaurar mundo e poder]");
