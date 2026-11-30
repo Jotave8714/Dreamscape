@@ -127,7 +127,8 @@ namespace Dreamscape.Tests.Player
                 yield return RunTo(new Vector3(4.75f, 0f, 6.65f));
                 var previous = motor;
                 motor.SetMoveInput(Vector3.forward);
-                float deadline = Time.realtimeSinceStartup + 5f;
+                // a rampa só cede depois de subir boa parte dela
+                float deadline = Time.realtimeSinceStartup + 10f;
                 while (previous != null && Time.realtimeSinceStartup < deadline)
                 {
                     if (jump)

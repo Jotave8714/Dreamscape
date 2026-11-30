@@ -13,6 +13,8 @@ namespace Dreamscape.Hazards
         [SerializeField, Min(0.1f)] float fallSpeed = 12f;
         [SerializeField] float shake = 0.04f;
         [SerializeField] bool reactToAirbornePlayers;
+        [Tooltip("Fração do comprimento (eixo Z local) a partir da qual pisar faz ceder. 0 = qualquer ponto.")]
+        [SerializeField, Range(0f, 1f)] float triggerFraction;
 
         float stepTime = -1f;
         Vector3 rest;
@@ -26,8 +28,13 @@ namespace Dreamscape.Hazards
 
         void Step(Component other)
         {
-            if (stepTime < 0f && other.GetComponentInParent<Dreamscape.Characters.PlayerInputController>() != null)
-                stepTime = Time.time;
+            if (stepTime >= 0f) return;
+            var player = other.GetComponentInParent<Dreamscape.Characters.PlayerInputController>();
+            if (player == null) return;
+            // rampa longa: só cede quando o jogador já subiu boa parte dela
+            if (triggerFraction > 0f && transform.InverseTransformPoint(player.transform.position).z + 0.5f < triggerFraction)
+                return;
+            stepTime = Time.time;
         }
 
         // O CharacterController não gera OnCollisionEnter. A primeira fase também detecta
