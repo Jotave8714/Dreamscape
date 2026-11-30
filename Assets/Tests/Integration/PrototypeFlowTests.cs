@@ -169,6 +169,42 @@ namespace Dreamscape.Tests
         }
 
         [UnityTest]
+        public IEnumerator SprintArmsAlternateOnlyWhileRunningAndHideAfterRelease()
+        {
+            yield return Load(FirstPhase);
+            Transform camera = Object.FindAnyObjectByType<FirstPersonCamera>().transform;
+            Transform left = camera.Find("Braço esquerdo");
+            Transform right = camera.Find("Braço direito");
+            Assert.That(left.gameObject.activeSelf || right.gameObject.activeSelf, Is.False);
+
+            Keys(Key.LeftShift);
+            yield return new WaitForSeconds(0.2f);
+            Assert.That(left.gameObject.activeSelf || right.gameObject.activeSelf, Is.False);
+
+            Keys(Key.A, Key.LeftShift);
+            yield return new WaitForSeconds(0.16f);
+            Assert.That(PlayerMotor().IsSprinting, Is.True);
+            Assert.That(left.gameObject.activeSelf && right.gameObject.activeSelf, Is.True);
+            Transform leftWrist = left.Find("Pulso");
+            Transform rightWrist = right.Find("Pulso");
+            float minDifference = 0f;
+            float maxDifference = 0f;
+            for (int i = 0; i < 38; i++)
+            {
+                float difference = leftWrist.localPosition.z - rightWrist.localPosition.z;
+                minDifference = Mathf.Min(minDifference, difference);
+                maxDifference = Mathf.Max(maxDifference, difference);
+                yield return null;
+            }
+            Assert.That(minDifference, Is.LessThan(-0.07f));
+            Assert.That(maxDifference, Is.GreaterThan(0.07f));
+            Assert.That(left.GetComponentsInChildren<Collider>().Length, Is.Zero);
+            Keys(Key.A);
+            yield return new WaitForSeconds(0.2f);
+            Assert.That(left.gameObject.activeSelf || right.gameObject.activeSelf, Is.False);
+        }
+
+        [UnityTest]
         public IEnumerator InteractOpensTheRoomDoorOnlyWhenAimedWithinReach()
         {
             yield return Load(FirstPhase);

@@ -71,24 +71,28 @@ namespace Dreamscape.EditorTools
             portal.transform.localScale = new Vector3(2.4f, 3.4f, 0.4f);
             portal.GetComponent<Renderer>().sharedMaterial = frame;
 
+            var brass = MaterialAt(HandlePath);
             var existingRoom = layout.Find(RoomName);
             if (existingRoom != null)
                 UnityEngine.Object.DestroyImmediate(existingRoom.gameObject);
             Transform room = new GameObject(RoomName).transform;
             room.SetParent(layout, false);
-            BuildRoom(room, frame, MaterialAt(HandlePath));
+            BuildRoom(room, frame, brass);
+            FurnishRoom(room, floor, frame, brass, carpet);
             room.rotation = Quaternion.Euler(0f, -90f, 0f);
             room.position = GalleryDoorway - room.rotation * new Vector3(-7.11f, 0f, 2.28f);
-            DressCorridor(interior, frame, MaterialAt(HandlePath), carpet);
+            DressCorridor(interior, frame, brass, carpet);
             ConfigureBoundaries(layout);
 
-            Required("N1 - Coletavel pulo duplo [DS10]").transform.position = room.TransformPoint(new Vector3(-8.05f, 0.85f, 5.1f));
+            var pickup = Required("N1 - Coletavel pulo duplo [DS10]");
+            pickup.transform.position = room.TransformPoint(new Vector3(-8.05f, 1.27f, 5.21f));
+            pickup.GetComponent<SphereCollider>().radius = 0.76f;
             var pickupLight = Required("Luz - N1 - Coletavel pulo duplo [DS10]").GetComponent<Light>();
             pickupLight.transform.position = room.TransformPoint(new Vector3(-8f, 1.8f, 4.9f));
             pickupLight.range = 2f;
             pickupLight.shadows = LightShadows.Hard;
 
-            Required("N1 Coletavel").transform.position = room.TransformPoint(new Vector3(-8.05f, 0f, 5.1f));
+            Required("N1 Coletavel").transform.position = room.TransformPoint(new Vector3(-8.05f, 0f, 4.58f));
             Marker("N2 Isca", 4.75f, 0f, 6.5f);
             Marker("T0 Chao falso", 4.75f, 1.775f, 13.5f);
             Marker("N3 Plataforma A", -5.25f, 0.25f, 7.5f);
@@ -308,6 +312,56 @@ namespace Dreamscape.EditorTools
             boundary.transform.SetParent(parent, false);
             boundary.transform.position = position;
             boundary.AddComponent<BoxCollider>().size = size;
+        }
+
+        static void FurnishRoom(Transform room, Material darkWood, Material wood, Material brass, Material carpet)
+        {
+            Block(room, "Tapete da sala", new Vector3(-6.97f, 0.008f, 3.98f),
+                new Vector3(1.65f, 0.02f, 2.3f), carpet, false);
+            Block(room, "Tampo do aparador", new Vector3(-8.04f, 0.82f, 5.35f),
+                new Vector3(1.12f, 0.12f, 0.77f), wood);
+            Block(room, "Corpo do aparador", new Vector3(-8.04f, 0.49f, 5.35f),
+                new Vector3(1.02f, 0.55f, 0.66f), darkWood);
+            foreach (float x in new[] { -8.43f, -7.64f })
+                foreach (float z in new[] { 5.08f, 5.62f })
+                    Block(room, "Pé do aparador", new Vector3(x, 0.13f, z),
+                        new Vector3(0.09f, 0.26f, 0.09f), wood, false);
+            foreach (float y in new[] { 0.38f, 0.64f })
+            {
+                Block(room, "Frente da gaveta", new Vector3(-8.04f, y, 5.011f),
+                    new Vector3(0.93f, 0.20f, 0.04f), wood, false);
+                Block(room, "Puxador de latão", new Vector3(-8.04f, y, 4.976f),
+                    new Vector3(0.23f, 0.041f, 0.043f), brass, false);
+            }
+            Block(room, "Suporte do coletável", new Vector3(-8.05f, 0.90f, 5.21f),
+                new Vector3(0.53f, 0.045f, 0.46f), brass, false);
+
+            Block(room, "Armário baixo", new Vector3(-5.45f, 0.45f, 5.37f),
+                new Vector3(1.07f, 0.90f, 0.74f), darkWood);
+            Block(room, "Tampo do armário", new Vector3(-5.45f, 0.93f, 5.37f),
+                new Vector3(1.16f, 0.075f, 0.81f), wood, false);
+            Block(room, "Portinhola do armário", new Vector3(-5.45f, 0.51f, 4.98f),
+                new Vector3(0.87f, 0.65f, 0.056f), wood, false);
+            Block(room, "Puxador do armário", new Vector3(-5.27f, 0.54f, 4.93f),
+                new Vector3(0.062f, 0.18f, 0.05f), brass, false);
+            for (int i = 0; i < 3; i++)
+                Block(room, "Caixa de arquivo", new Vector3(-5.76f + i * 0.31f, 1.15f, 5.43f),
+                    new Vector3(0.24f, 0.35f + i * 0.035f, 0.39f), i == 1 ? darkWood : wood, false);
+
+            var amber = PhaseOneInterior.Finish("Vidro âmbar", Color.white, Color.white, unlit: true);
+            Block(room, "Base do abajur", new Vector3(-6.03f, 1.01f, 5.68f),
+                new Vector3(0.20f, 0.077f, 0.14f), brass, false);
+            Block(room, "Haste do abajur", new Vector3(-6.03f, 1.19f, 5.68f),
+                new Vector3(0.037f, 0.34f, 0.04f), brass, false);
+            Block(room, "Cúpula do abajur", new Vector3(-6.03f, 1.40f, 5.68f),
+                new Vector3(0.26f, 0.17f, 0.22f), amber, false);
+            var light = new GameObject("Luz do abajur", typeof(Light)).GetComponent<Light>();
+            light.transform.SetParent(room, false);
+            light.transform.localPosition = new Vector3(-6.03f, 1.34f, 5.59f);
+            light.type = LightType.Point;
+            light.color = new Color(1f, 0.75f, 0.46f);
+            light.intensity = 1.5f;
+            light.range = 3.6f;
         }
 
         static void BuildRoom(Transform room, Material wood, Material brass)
