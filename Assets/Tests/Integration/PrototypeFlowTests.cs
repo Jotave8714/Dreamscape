@@ -184,7 +184,7 @@ namespace Dreamscape.Tests
             Keys();
             InputSystem.Update();
 
-            PlayerMotor().Teleport(new Vector3(-7.05f, 0f, -6.75f), Quaternion.identity);
+            PlayerMotor().Teleport(new Vector3(-7.05f, 0f, -16.75f), Quaternion.identity);
             yield return null;
             view.rotation = Quaternion.LookRotation(target - view.position);
             Keys(Key.E);

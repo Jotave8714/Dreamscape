@@ -14,7 +14,7 @@ namespace Dreamscape.EditorTools
         const string FramePath = "Assets/Design/Fases/Kit_Madeira.mat";
         const string HandlePath = "Assets/Design/Fases/Kit_Latao.mat";
         const string RoomName = "Sala de manutenção";
-        const float RoomOffset = -8f;
+        const float RoomOffset = -18f;
 
         public static void Apply()
         {
@@ -29,7 +29,7 @@ namespace Dreamscape.EditorTools
             var moss = PhaseOneInterior.Finish("Musgo", new Color(0.20f, 0.28f, 0.13f),
                 new Color(0.53f, 0.55f, 0.24f));
 
-            Surface("N0 - Entrada e checkpoint", -2f, 16f, 18f, 0f, floor);
+            Surface("N0 - Entrada e checkpoint", -7f, 26f, 18f, 0f, floor);
             Surface("N2 - Aproximacao da falsa saida", 6.5f, 1f, 3.6f, 0f, carpet, 4.75f);
             var stepA = Surface("N3 - Plataforma A", 7.5f, 3f, 3.2f, 0.25f, stone, -5.25f);
             var falseFloor = Ramp("T0 - Chao falso - ceder ao pisar [DS08]", 4.75f, 7f, 20f, carpet);
@@ -74,6 +74,7 @@ namespace Dreamscape.EditorTools
             room.SetParent(layout, false);
             BuildRoom(room, frame, MaterialAt(HandlePath));
             room.position += Vector3.forward * RoomOffset;
+            DressCorridor(interior, frame, MaterialAt(HandlePath));
             ConfigureBoundaries(layout);
 
             Required("N1 - Coletavel pulo duplo [DS10]").transform.position = new Vector3(-8.05f, 0.85f, 5.1f + RoomOffset);
@@ -124,11 +125,11 @@ namespace Dreamscape.EditorTools
             var lamp = PhaseOneInterior.Finish("Vidro âmbar", new Color(0.82f, 0.49f, 0.21f),
                 Color.white, unlit: true);
 
-            Wall("Limite inicial", new Vector3(0f, 4.6f, -10.15f), new Vector3(25f, 9.7f, 0.4f), plaster);
+            Wall("Limite inicial", new Vector3(0f, 4.6f, -20.15f), new Vector3(25f, 9.7f, 0.4f), plaster);
             foreach (int side in new[] { -1, 1 })
             {
-                Wall(side < 0 ? "Limite esquerdo" : "Limite direito", new Vector3(side * 12.15f, 4.6f, 9.5f),
-                    new Vector3(0.4f, 9.7f, 39.6f), plaster);
+                Wall(side < 0 ? "Limite esquerdo" : "Limite direito", new Vector3(side * 12.15f, 4.6f, 4.5f),
+                    new Vector3(0.4f, 9.7f, 49.6f), plaster);
                 Block(inside, "Rodapé", new Vector3(side * 11.9f, 0.15f, 9.5f), new Vector3(0.10f, 0.3f, 39f), trim, false);
                 Block(inside, "Painel do vão", new Vector3(side * 9f, -3.75f, 13f),
                     new Vector3(0.15f, 7f, 15f), darkness, false);
@@ -140,10 +141,52 @@ namespace Dreamscape.EditorTools
                 }
             }
 
-            Block(inside, "Teto fechado", new Vector3(0f, 9.48f, 9.5f), new Vector3(25f, 0.35f, 40f), ceiling, false);
+            Block(inside, "Teto fechado", new Vector3(0f, 9.48f, 4.5f), new Vector3(25f, 0.35f, 50f), ceiling, false);
             Block(inside, "Parede do portal", new Vector3(0f, 4.65f, 29.38f), new Vector3(25f, 9.3f, 0.3f), plaster, false);
             Block(inside, "Escuridão sob as rotas", new Vector3(0f, -7f, 13f), new Vector3(20f, 0.15f, 16f), darkness, false);
             return inside;
+        }
+
+        static void DressCorridor(Transform parent, Material wood, Material brass)
+        {
+            var plaster = PhaseOneInterior.Finish("Reboco ocre", Color.black, Color.white);
+            var ceiling = PhaseOneInterior.Finish("Teto fumê", Color.black, Color.white);
+            var lamp = PhaseOneInterior.Finish("Vidro âmbar", Color.white, Color.white, unlit: true);
+            var canvas = PhaseOneInterior.Finish("Óleo azul da galeria", new Color(0.13f, 0.28f, 0.35f),
+                new Color(0.32f, 0.55f, 0.61f), unlit: true);
+            var detail = PhaseOneInterior.Finish("Óleo dourado da galeria", new Color(0.84f, 0.60f, 0.34f),
+                Color.white, unlit: true);
+            Block(parent, "Parede interna da galeria", new Vector3(-3.32f, 1.9f, -11f),
+                new Vector3(0.20f, 3.8f, 18f), plaster);
+            Block(parent, "Parede externa da galeria", new Vector3(-9.15f, 1.9f, -11f),
+                new Vector3(0.18f, 3.8f, 18f), plaster);
+            Block(parent, "Forro da galeria", new Vector3(-6.2f, 3.88f, -11f),
+                new Vector3(6f, 0.18f, 18f), ceiling, false);
+            Block(parent, "Rodapé da galeria", new Vector3(-3.43f, 0.15f, -11f),
+                new Vector3(0.11f, 0.28f, 18f), wood, false);
+            for (int i = 0; i < 4; i++)
+            {
+                float z = -4.1f - i * 3.25f;
+                Block(parent, "Moldura da galeria", new Vector3(-3.46f, 1.94f, z),
+                    new Vector3(0.11f, 0.9f, 1.25f), wood, false);
+                Block(parent, "Tela a óleo", new Vector3(-3.525f, 1.94f, z),
+                    new Vector3(0.02f, 0.73f, 1.08f), canvas, false);
+                Block(parent, "Horizonte da pintura", new Vector3(-3.54f, 1.76f, z),
+                    new Vector3(0.012f, 0.14f, 0.87f), detail, false);
+                var sun = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                UnityEngine.Object.DestroyImmediate(sun.GetComponent<Collider>());
+                sun.name = "Lua pintada";
+                sun.transform.SetParent(parent, false);
+                sun.transform.localPosition = new Vector3(-3.54f, 2.06f, z + (i % 2 == 0 ? 0.23f : -0.23f));
+                sun.transform.localScale = new Vector3(0.016f, 0.22f, 0.22f);
+                sun.GetComponent<Renderer>().sharedMaterial = detail;
+                LowLight(parent, new Vector3(-8.95f, 0.75f, z), lamp);
+            }
+            Block(parent, "Alizar da sala", new Vector3(-7.12f, 2.48f, 2.16f + RoomOffset),
+                new Vector3(1.65f, 0.24f, 0.14f), wood, false);
+            Block(parent, "Friso de latão da sala", new Vector3(-7.12f, 2.46f, 2.08f + RoomOffset),
+                new Vector3(1.46f, 0.045f, 0.04f), brass, false);
+            LowLight(parent, new Vector3(-8.05f, 1.22f, 2.05f + RoomOffset), lamp);
         }
 
         static void RehangLibraryDecor()
@@ -219,9 +262,9 @@ namespace Dreamscape.EditorTools
                 UnityEngine.Object.DestroyImmediate(old.gameObject);
             var bounds = new GameObject(name).transform;
             bounds.SetParent(layout, false);
-            Boundary(bounds, "Oeste", new Vector3(-9.25f, 2f, 9.5f), new Vector3(0.5f, 12f, 39.5f));
-            Boundary(bounds, "Leste", new Vector3(9.25f, 2f, 9.5f), new Vector3(0.5f, 12f, 39.5f));
-            Boundary(bounds, "Atrás", new Vector3(0f, 2f, -10.25f), new Vector3(18f, 12f, 0.5f));
+            Boundary(bounds, "Oeste", new Vector3(-9.25f, 2f, 4.5f), new Vector3(0.5f, 12f, 49.5f));
+            Boundary(bounds, "Leste", new Vector3(9.25f, 2f, 4.5f), new Vector3(0.5f, 12f, 49.5f));
+            Boundary(bounds, "Atrás", new Vector3(0f, 2f, -20.25f), new Vector3(18f, 12f, 0.5f));
             Boundary(bounds, "Fundo", new Vector3(0f, 2f, 29.25f), new Vector3(18f, 12f, 0.5f));
 
             var zone = Required("Zona de queda [DS07 - restaurar mundo e poder]");
