@@ -66,13 +66,15 @@ namespace Dreamscape.Tests.Player
             Assert.That(motor.MaxAirJumps, Is.EqualTo(1));
             yield return RunTo(new Vector3(-7f, 0f, 4.3f));
             yield return RunTo(new Vector3(-7f, 0f, 1.2f));
-            yield return RunTo(new Vector3(0f, 0f, 3.5f));
-            yield return RunTo(new Vector3(0f, 0f, 11.94f));
-            yield return JumpTo(new Vector3(0f, 0.08f, 17.7f), true);
-            yield return RunTo(new Vector3(0f, 0.32f, 20.12f));
-            yield return JumpTo(new Vector3(0f, 1.95f, 21.5f), true);
-            yield return RunTo(new Vector3(0f, 1.95f, 22.72f));
-            yield return JumpTo(new Vector3(0f, 3.55f, 24.1f), true);
+            yield return RunTo(new Vector3(-4.1f, 0f, 2f));
+            yield return RunTo(new Vector3(-4.1f, 0f, 5.5f));
+            yield return RunTo(new Vector3(-4.1f, 0.25f, 6.75f));
+            yield return RunTo(new Vector3(-5.5f, 0.25f, 7.45f));
+            yield return RunTo(new Vector3(-5.5f, 0.25f, 8.72f));
+            yield return JumpTo(new Vector3(-5.5f, 1.90f, 10.1f), true);
+            yield return RunTo(new Vector3(-5.5f, 1.90f, 12.72f));
+            yield return JumpTo(new Vector3(-5.5f, 3.55f, 14.1f), true);
+            yield return RunTo(new Vector3(-5.5f, 3.55f, 24f));
             yield return RunTo(new Vector3(0f, 3.55f, 26f));
             yield return WalkThroughExit("DS09_Fase2_Jogavel");
             Bind();
@@ -97,7 +99,8 @@ namespace Dreamscape.Tests.Player
             foreach (bool jump in new[] { false, true })
             {
                 yield return Load("DS07_Fase1_Jogavel");
-                yield return RunTo(new Vector3(0f, 0f, 11.94f));
+                yield return RunTo(new Vector3(4.75f, 0f, 4.5f));
+                yield return RunTo(new Vector3(4.75f, 0f, 6.65f));
                 var previous = motor;
                 motor.SetMoveInput(Vector3.forward);
                 float deadline = Time.realtimeSinceStartup + 5f;
@@ -107,7 +110,7 @@ namespace Dreamscape.Tests.Player
                         motor.RequestJump();
                     yield return null;
                 }
-                Assert.That(previous == null, Is.True, jump ? "Um salto não pode alcançar a rampa." : "O piso falso deve ceder ao pisar.");
+                Assert.That(previous == null, Is.True, "A rampa falsa deve ceder, mesmo quando o jogador tenta saltar.");
                 Assert.That(SceneManager.GetActiveScene().name, Is.EqualTo("DS07_Fase1_Jogavel"));
             }
         }
@@ -116,7 +119,7 @@ namespace Dreamscape.Tests.Player
         public IEnumerator FirstPhaseStepsRejectSingleJumpWithoutThePower()
         {
             yield return Load("DS07_Fase1_Jogavel");
-            foreach (var approach in new[] { new Vector3(0f, 0.22f, 19.6f), new Vector3(0f, 1.95f, 22.2f) })
+            foreach (var approach in new[] { new Vector3(-5.5f, 0.25f, 8.2f), new Vector3(-5.5f, 1.90f, 12.2f) })
             {
                 motor.Teleport(approach, Quaternion.identity);
                 motor.SetMoveInput(Vector3.zero);

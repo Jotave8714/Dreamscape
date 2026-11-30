@@ -36,11 +36,21 @@ namespace Dreamscape.Hazards
         {
             if (stepTime >= 0f)
                 return;
+            if (reactToAirbornePlayers && solid is BoxCollider box)
+            {
+                Vector3 size = Vector3.Scale(box.transform.lossyScale, box.size);
+                size = new Vector3(Mathf.Abs(size.x), Mathf.Abs(size.y), Mathf.Abs(size.z));
+                Vector3 origin = box.transform.TransformPoint(box.center) + transform.up * (size.y * 0.5f + 1.60f);
+                DetectPlayers(origin, new Vector3(size.x * 0.5f, 1.65f, size.z * 0.5f));
+                return;
+            }
             Bounds b = solid.bounds;
-            float inset = reactToAirbornePlayers ? 1f : 0.9f;
-            float height = reactToAirbornePlayers ? 1.65f : 0.15f;
-            Vector3 center = new Vector3(b.center.x, b.max.y + height - 0.05f, b.center.z);
-            Vector3 half = new Vector3(b.extents.x * inset, height, b.extents.z * inset);
+            DetectPlayers(new Vector3(b.center.x, b.max.y + 0.1f, b.center.z),
+                new Vector3(b.extents.x * 0.9f, 0.15f, b.extents.z * 0.9f));
+        }
+
+        void DetectPlayers(Vector3 center, Vector3 half)
+        {
             foreach (Collider c in Physics.OverlapBox(center, half, transform.rotation, ~0, QueryTriggerInteraction.Ignore))
                 Step(c);
         }
