@@ -91,7 +91,7 @@ namespace Dreamscape.Tests
         public IEnumerator ActualCollectionPlaysItsSoundAndShowsTheSpeedInstruction()
         {
             motor.enabled = false;
-            yield return Contact(new Vector3(-9.16f, 0.05f, 12.48f));
+            yield return Contact(new Vector3(-6.22f, 0.05f, -13.12f));
             Assert.That(motor.SpeedMultiplier, Is.EqualTo(1.5f));
             Assert.That(Sound("Coleta"), Is.Not.Null);
             Assert.That(GameObject.Find("Inicio").GetComponent<TextMesh>().text, Does.Contain("VELOCIDADE COLETADA"));
@@ -134,7 +134,7 @@ namespace Dreamscape.Tests
         {
             motor.enabled = false;
             yield return Contact(new Vector3(-6f, 0.05f, 18.65f));
-            yield return new WaitForSeconds(bridge.CollapseDelay);
+            yield return new WaitUntil(() => bridge.HasCollapsed);
             var first = Sound("Erro");
             Assert.That(first, Is.Not.Null);
             Object.FindAnyObjectByType<PhaseTwoFeedback>().ReportFailure();
@@ -147,7 +147,7 @@ namespace Dreamscape.Tests
         {
             AudioListener.volume = 0f;
             motor.enabled = false;
-            yield return Contact(new Vector3(-9.16f, 0.05f, 12.48f));
+            yield return Contact(new Vector3(-6.22f, 0.05f, -13.12f));
             var sound = Sound("Coleta");
             Assert.That(sound, Is.Not.Null);
             Assert.That(sound.ignoreListenerVolume, Is.False);
@@ -185,16 +185,10 @@ namespace Dreamscape.Tests
             {
                 Time.captureDeltaTime = 1f / fps;
                 yield return Reload();
-                yield return RunTo(new Vector3(lane, 0f, 7f));
-                yield return RunTo(new Vector3(lane, 0f, 12.48f));
-                Assert.That(motor.SpeedMultiplier, Is.EqualTo(1f));
-                yield return RunTo(new Vector3(-9.16f, 0f, 12.48f));
+                yield return Contact(new Vector3(-6.22f, 0.05f, -13.12f));
                 Assert.That(motor.SpeedMultiplier, Is.EqualTo(1.5f));
-                yield return RunTo(new Vector3(lane, 0f, 12.48f));
-                yield return RunTo(new Vector3(lane, 0f, 17f));
-                motor.SetMoveInput(Vector3.zero);
-                motor.SetSprint(false);
-                yield return new WaitForSeconds(2.7f);
+                yield return Contact(new Vector3(lane, 0.05f, 16f));
+                yield return RunTo(new Vector3(-6f, 0f, 16.8f));
                 Assert.That(bridge.HasStarted, Is.False);
                 bool signalled = false;
                 float margin = 0f;
@@ -203,7 +197,11 @@ namespace Dreamscape.Tests
                     signalled = Sound("Acerto") != null;
                     margin = bridge.TimeRemaining;
                 };
-                yield return RunTo(new Vector3(lane, 0f, 29f));
+                yield return RunTo(new Vector3(-5.4f, 0f, 20.65f), stop: false);
+                yield return RunTo(new Vector3(-2.6f, 0f, 21.95f), stop: false);
+                yield return RunTo(new Vector3(0.18f, 0f, 20.68f), stop: false);
+                yield return RunTo(new Vector3(0.84f, 0f, 17.95f), stop: false);
+                yield return new WaitForFixedUpdate();
                 Assert.That(bridge.HasCrossed, Is.True, $"A travessia falhou a {fps} FPS, X={lane}.");
                 Assert.That(signalled, Is.True, "O contato real de chegada deve disparar o som de acerto.");
                 minimumMargin = Mathf.Min(minimumMargin, margin);
@@ -214,7 +212,7 @@ namespace Dreamscape.Tests
             Debug.Log($"DS-15: maior travessia={maximumCrossing:0.000}s; menor margem={minimumMargin:0.000}s.");
         }
 
-        IEnumerator RunTo(Vector3 destination)
+        IEnumerator RunTo(Vector3 destination, bool stop = true)
         {
             for (int frame = 0; frame < 1200; frame++)
             {
@@ -230,6 +228,7 @@ namespace Dreamscape.Tests
             Vector3 remaining = destination - motor.transform.position;
             remaining.y = 0f;
             Assert.That(remaining.magnitude, Is.LessThan(0.18f));
+            if (!stop) yield break;
             motor.SetMoveInput(Vector3.zero);
             motor.SetSprint(false);
             yield return new WaitForSeconds(0.3f);

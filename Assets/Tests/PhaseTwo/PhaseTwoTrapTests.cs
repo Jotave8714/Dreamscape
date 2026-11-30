@@ -76,7 +76,7 @@ namespace Dreamscape.Tests
         }
 
         [Test]
-        public void SceneHasOnePlayerAndFourContiguousBridgeTiles()
+        public void SceneHasOnePlayerAndFourCurvedBridgeSections()
         {
             Assert.That(Object.FindObjectsByType<PlayerInputController>().Length, Is.EqualTo(1));
             Assert.That(Object.FindObjectsByType<TemporaryBridge>().Length, Is.EqualTo(1));
@@ -84,26 +84,21 @@ namespace Dreamscape.Tests
             Assert.That(Object.FindObjectsByType<SpeedPickup>().Length, Is.EqualTo(1));
             Assert.That(Object.FindAnyObjectByType<PhaseFallZone>(), Is.Not.Null);
             Assert.That(bridge.GetComponent<BoxCollider>().isTrigger, Is.True);
-            float nextEdge = 19f;
-            foreach (GameObject tile in tiles)
-            {
-                Bounds bounds = tile.GetComponent<BoxCollider>().bounds;
-                Assert.That(tile.activeSelf, Is.True);
-                Assert.That(bounds.min.z, Is.EqualTo(nextEdge).Within(0.01f));
-                Assert.That(bounds.max.y, Is.EqualTo(0f).Within(0.01f));
-                nextEdge = bounds.max.z;
-            }
-            Assert.That(nextEdge, Is.EqualTo(27f).Within(0.01f));
-            Assert.That(GameObject.Find("Pista").GetComponent<TextMesh>().text, Does.Contain("OLHE PARA O LADO"));
-            Assert.That(GameObject.Find("Rota direta enganosa - termina em queda [DS09]")
-                .GetComponent<BoxCollider>().bounds.max.z, Is.EqualTo(17f).Within(0.01f));
+            Assert.That(tiles.Length, Is.EqualTo(4));
+            Assert.That(tiles.All(tile => tile.activeSelf &&
+                Mathf.Abs(tile.GetComponent<BoxCollider>().bounds.max.y) < 0.01f), Is.True);
+            Assert.That(tiles[0].transform.position.x, Is.LessThan(-5f));
+            Assert.That(tiles[3].transform.position.x, Is.GreaterThan(0f));
+            Assert.That(tiles[1].transform.position.z, Is.GreaterThan(tiles[0].transform.position.z + 1f));
+            Assert.That(tiles[3].transform.position.z, Is.EqualTo(tiles[0].transform.position.z).Within(0.01f));
+            Assert.That(GameObject.Find("Rota direta enganosa - termina em queda [DS09]"), Is.Null);
         }
 
         [UnityTest]
         public IEnumerator CollectingSpeedDoesNotStartTheBridge()
         {
             motor.enabled = false;
-            yield return ContactAt(new Vector3(-9.16f, 0.05f, 12.48f));
+            yield return ContactAt(new Vector3(-6.22f, 0.05f, -13.12f));
             Assert.That(motor.SpeedMultiplier, Is.EqualTo(1.5f));
             Assert.That(Object.FindAnyObjectByType<SpeedPickup>(), Is.Null);
             Assert.That(bridge.HasStarted, Is.False);
@@ -183,31 +178,23 @@ namespace Dreamscape.Tests
         }
 
         [UnityTest]
-        public IEnumerator DirectRouteFallsAndReturnsToPhaseTwoWithTheSameClue()
+        public IEnumerator EntranceHallHasNoStraightShortcut()
         {
             CharacterMotor previous = motor;
-            string clue = GameObject.Find("Pista").GetComponent<TextMesh>().text;
             motor.SetMoveInput(Vector3.forward);
             motor.SetSprint(true);
-            bool collected = false;
-            for (int frame = 0; frame < 600 && previous != null; frame++)
-            {
-                collected |= previous.SpeedMultiplier > 1f;
-                yield return null;
-            }
-            Assert.That(collected, Is.False, "A rota direta não deve passar pelo poder escondido na baia.");
-            Assert.That(previous == null, Is.True, "Correr reto deve levar à zona de queda e reiniciar.");
-            yield return null;
-            BindScene();
-            AssertRestored();
-            Assert.That(GameObject.Find("Pista").GetComponent<TextMesh>().text, Is.EqualTo(clue));
+            yield return new WaitForSeconds(3.2f);
+            Assert.That(motor, Is.SameAs(previous));
+            Assert.That(motor.transform.position.z, Is.InRange(8.2f, 8.85f));
+            Assert.That(motor.SpeedMultiplier, Is.EqualTo(1f));
+            Assert.That(bridge.HasStarted, Is.False);
         }
 
         [UnityTest]
         public IEnumerator FallingOutsideTheManorStillRestarts()
         {
             CharacterMotor previous = motor;
-            previous.Teleport(new Vector3(30f, -9f, 15f), Quaternion.identity);
+            previous.Teleport(new Vector3(30f, -24f, 15f), Quaternion.identity);
             for (int frame = 0; frame < 300 && previous != null; frame++)
                 yield return null;
             Assert.That(previous == null, Is.True);
@@ -218,44 +205,51 @@ namespace Dreamscape.Tests
         }
 
         [UnityTest]
-        public IEnumerator ThreeEastRoomsAreWalkableAndTheSpeedPowerIsInTheWestStudy()
+        public IEnumerator FourDoorsLeadToRoomsBehindSpawn()
         {
-            foreach (float z in new[] { 3.25f, 8.2f, 13.15f })
+            foreach (string roomName in new[] { "Sala de jantar", "Salão de música", "Sala de visitas", "Gabinete" })
             {
-                yield return RunTo(new Vector3(3.25f, 0f, z));
-                yield return RunTo(new Vector3(5.36f, 0f, z));
-                Assert.That(motor.SpeedMultiplier, Is.EqualTo(1f));
-                yield return RunTo(new Vector3(3.25f, 0f, z));
+                Transform room = GameObject.Find(roomName).transform;
+                Assert.That(room.position.z, Is.LessThan(0f));
+                yield return RunTo(new Vector3(0f, 0f, room.position.z));
+                var door = room.GetComponentInChildren<PhaseRoomDoor>();
+                Assert.That(door.IsOpen, Is.False);
+                door.Open();
+                yield return new WaitForSeconds(0.55f);
+                yield return RunTo(new Vector3(Mathf.Sign(room.position.x) * 3.6f, 0f, room.position.z));
+                Assert.That(door.IsOpen, Is.True);
+                yield return RunTo(new Vector3(0f, 0f, room.position.z));
             }
-
-            yield return RunTo(new Vector3(3.25f, 0f, 7f));
-            yield return RunTo(new Vector3(-6f, 0f, 7f));
-            yield return RunTo(new Vector3(-6f, 0f, 12.48f));
-            yield return RunTo(new Vector3(-9.16f, 0f, 12.48f));
-            Assert.That(motor.SpeedMultiplier, Is.EqualTo(1.5f));
             Assert.That(bridge.HasStarted, Is.False);
         }
 
         [UnityTest]
-        public IEnumerator PoweredPlayerCanWalkTheDetourAndRunAcrossTheBridge()
+        public IEnumerator PoweredPlayerCanRunAcrossTheCurvedBridge()
         {
             CharacterMotor original = motor;
-            yield return RunTo(new Vector3(-6f, 0f, 7f));
-            yield return RunTo(new Vector3(-6f, 0f, 12.48f));
-            Assert.That(motor.SpeedMultiplier, Is.EqualTo(1f));
-            yield return RunTo(new Vector3(-9.16f, 0f, 12.48f));
+            yield return RunTo(new Vector3(0f, 0f, -11.7f));
+            GameObject.Find("Gabinete").GetComponentInChildren<PhaseRoomDoor>().Open();
+            motor.SetMoveInput(Vector3.zero);
+            motor.SetSprint(false);
+            yield return new WaitForSeconds(0.65f);
+            yield return RunTo(new Vector3(-4f, 0f, -11.7f));
+            yield return RunTo(new Vector3(-6.22f, 0f, -13.12f));
             Assert.That(motor.SpeedMultiplier, Is.EqualTo(1.5f));
-            yield return RunTo(new Vector3(-6f, 0f, 12.48f));
+            yield return RunTo(new Vector3(-4f, 0f, -11.7f));
+            yield return RunTo(new Vector3(0f, 0f, -11.7f));
+            yield return RunTo(new Vector3(0f, 0f, 6.9f));
+            yield return RunTo(new Vector3(-6f, 0f, 7f));
             yield return RunTo(new Vector3(-6f, 0f, 17f));
             motor.SetMoveInput(Vector3.zero);
             motor.SetSprint(false);
             yield return new WaitForSeconds(2.7f);
-            Assert.That(bridge.HasStarted, Is.False);
-            yield return RunTo(new Vector3(-6f, 0f, 29f));
+            yield return RunTo(new Vector3(-5.4f, 0f, 20.65f), stop: false);
+            yield return RunTo(new Vector3(-2.6f, 0f, 21.95f), stop: false);
+            yield return RunTo(new Vector3(0.18f, 0f, 20.68f), stop: false);
+            yield return RunTo(new Vector3(0.84f, 0f, 18.35f), stop: false);
             Assert.That(motor, Is.SameAs(original));
             Assert.That(bridge.HasStarted, Is.True);
-            Assert.That(motor.transform.position.z, Is.GreaterThan(27.5f));
-            Assert.That(motor.transform.position.y, Is.GreaterThan(-0.1f));
+            Assert.That(bridge.HasCrossed, Is.True);
         }
 
         [UnityTest]
@@ -279,7 +273,7 @@ namespace Dreamscape.Tests
             for (int attempt = 0; attempt < 3; attempt++)
             {
                 motor.enabled = false;
-                yield return ContactAt(new Vector3(-9.16f, 0.05f, 12.48f));
+                yield return ContactAt(new Vector3(-6.22f, 0.05f, -13.12f));
                 Assert.That(motor.SpeedMultiplier, Is.EqualTo(1.5f));
                 yield return StartBridge();
                 yield return new WaitForSeconds(bridge.CollapseDelay + 0.1f);
@@ -326,7 +320,7 @@ namespace Dreamscape.Tests
             yield return null;
         }
 
-        IEnumerator RunTo(Vector3 destination)
+        IEnumerator RunTo(Vector3 destination, bool stop = true)
         {
             for (int frame = 0; frame < 600; frame++)
             {
@@ -343,6 +337,7 @@ namespace Dreamscape.Tests
             Vector3 remaining = destination - motor.transform.position;
             remaining.y = 0f;
             Assert.That(remaining.magnitude, Is.LessThan(0.18f), $"Destino não alcançado: {destination}.");
+            if (!stop) yield break;
             motor.SetMoveInput(Vector3.zero);
             motor.SetSprint(false);
             yield return new WaitForSeconds(0.3f);
