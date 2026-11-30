@@ -30,6 +30,7 @@ namespace Dreamscape.Core
             };
             surface.uv = new[] { Vector2.zero, Vector2.right, Vector2.up, Vector2.one };
             surface.triangles = new[] { 0, 2, 1, 2, 3, 1 };
+            surface.bounds = new Bounds(Vector3.zero, new Vector3(1f, 1f, 0.2f));
 
             var original = gate.GetComponent<MeshFilter>();
             bool plainBlock = original != null && original.sharedMesh != null && original.sharedMesh.name == "Cube";
@@ -60,7 +61,9 @@ namespace Dreamscape.Core
                 face.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
             face.transform.localScale = new Vector3(size.x * 1.25f, size.y * 1.12f, 1f);
             face.GetComponent<MeshFilter>().sharedMesh = surface;
-            face.GetComponent<MeshRenderer>().sharedMaterial = material;
+            var renderer = face.GetComponent<MeshRenderer>();
+            renderer.sharedMaterial = material;
+            renderer.allowOcclusionWhenDynamic = false;
         }
 
         void OnDestroy()

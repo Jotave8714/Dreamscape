@@ -11,6 +11,7 @@ using Dreamscape.UI;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.SceneManagement;
@@ -303,6 +304,77 @@ namespace Dreamscape.Tests
                 Assert.That(Object.FindAnyObjectByType<SpeedPickup>(), Is.Not.Null);
                 Assert.That(Vector3.Distance(PlayerMotor().transform.position, spawn), Is.LessThan(0.2f));
             }
+        }
+
+        [UnityTest]
+        public IEnumerator PauseMenuButtonsRespondToMouseAndRestartTheCurrentPhase()
+        {
+            yield return Load(FirstPhase);
+            var oldPlayer = Object.FindAnyObjectByType<PlayerInputController>();
+            var mouse = InputSystem.AddDevice<Mouse>();
+            try
+            {
+                yield return OpenPauseWithKeyboard();
+                yield return ClickPauseButton(mouse, "Continuar");
+                Assert.That(GamePause.IsPaused, Is.False);
+                Assert.That(Object.FindAnyObjectByType<PlayerInputController>(), Is.SameAs(oldPlayer));
+
+                oldPlayer.Motor.SetMaxAirJumps(1);
+                yield return OpenPauseWithKeyboard();
+                yield return ClickPauseButton(mouse, "Reiniciar fase");
+                float deadline = Time.realtimeSinceStartup + 5f;
+                while (oldPlayer != null && Time.realtimeSinceStartup < deadline)
+                    yield return null;
+                Assert.That(oldPlayer == null, Is.True, "O clique deve recarregar a mesma fase.");
+                Assert.That(SceneManager.GetActiveScene().name, Is.EqualTo(FirstPhase));
+                Assert.That(PlayerMotor().MaxAirJumps, Is.Zero);
+                Assert.That(GamePause.IsPaused, Is.False);
+
+                yield return OpenPauseWithKeyboard();
+                yield return ClickPauseButton(mouse, "Menu principal");
+                yield return WaitForScene(GameFlow.MenuScene);
+                Assert.That(GamePause.IsPaused, Is.False);
+            }
+            finally
+            {
+                InputSystem.RemoveDevice(mouse);
+            }
+        }
+
+        IEnumerator OpenPauseWithKeyboard()
+        {
+            Keys(Key.Escape);
+            yield return null;
+            Keys();
+            yield return null;
+            Assert.That(GamePause.IsPaused, Is.True);
+            Assert.That(Cursor.lockState, Is.EqualTo(CursorLockMode.None));
+        }
+
+        static IEnumerator ClickPauseButton(Mouse mouse, string name)
+        {
+            var menu = Object.FindAnyObjectByType<PauseMenu>();
+            var button = menu.GetComponentsInChildren<Button>().Single(item => item.name == name);
+            Canvas.ForceUpdateCanvases();
+            Vector2 point = RectTransformUtility.WorldToScreenPoint(null, button.transform.position);
+            var hits = new System.Collections.Generic.List<RaycastResult>();
+            EventSystem.current.RaycastAll(new PointerEventData(EventSystem.current) { position = point }, hits);
+            Assert.That(hits.Count > 0 ? hits[0].gameObject.GetComponentInParent<Button>() : null, Is.SameAs(button));
+            var pointer = new MouseState { position = point };
+            var press = new MouseState { position = point }.WithButton(MouseButton.Left);
+            mouse.MakeCurrent();
+            InputSystem.QueueStateEvent(mouse, pointer);
+            InputSystem.Update();
+            yield return null;
+            InputSystem.QueueStateEvent(mouse, press);
+            InputSystem.Update();
+            Assert.That(mouse.leftButton.isPressed, Is.True);
+            yield return null;
+            InputSystem.QueueStateEvent(mouse, pointer);
+            InputSystem.Update();
+            Assert.That(mouse.leftButton.isPressed, Is.False);
+            yield return null;
+            yield return null;
         }
 
         [UnityTest]

@@ -31,7 +31,7 @@ namespace Dreamscape.EditorTools
 
             Surface("N0 - Entrada e checkpoint", -2f, 16f, 18f, 0f, floor);
             Surface("N2 - Aproximacao da falsa saida", 6.5f, 1f, 3.6f, 0f, carpet, 4.75f);
-            var stepA = Surface("N3 - Plataforma A", 7.5f, 3f, 4f, 0.25f, stone, -5.5f);
+            var stepA = Surface("N3 - Plataforma A", 7.5f, 3f, 3.2f, 0.25f, stone, -5.25f);
             var falseFloor = Ramp("T0 - Chao falso - ceder ao pisar [DS08]", 4.75f, 7f, 20f, carpet);
             if (!falseFloor.TryGetComponent(out CrumblingFloor trap))
                 trap = falseFloor.AddComponent<CrumblingFloor>();
@@ -40,14 +40,14 @@ namespace Dreamscape.EditorTools
             crumble.FindProperty("shake").floatValue = 0f;
             crumble.FindProperty("reactToAirbornePlayers").boolValue = true;
             crumble.ApplyModifiedPropertiesWithoutUndo();
-            var stepB = Surface("N4 - Plataforma B [exige pulo duplo - calibrar]", 11f, 4f, 4f, 1.90f, stone, -5.5f);
-            var stepC = Surface("N5 - Plataforma C", 16.5f, 7f, 4f, 3.55f, stone, -5.5f);
+            var stepB = Surface("N4 - Plataforma B [exige pulo duplo - calibrar]", 11f, 4f, 3.2f, 1.90f, stone, -5.25f);
+            var stepC = Surface("N5 - Plataforma C", 15.55f, 5.1f, 3.2f, 3.55f, stone, -5.25f);
             Surface("N6 - Patamar final", 24.5f, 9f, 18f, 3.55f, floor);
             Transform interior = BuildInterior(layout, frame);
             RehangLibraryDecor();
-            PhaseOneInterior.AddStone(stepA, interior, stone, moss);
-            PhaseOneInterior.AddStone(stepB, interior, stone, moss);
-            PhaseOneInterior.AddStone(stepC, interior, stone, moss);
+            PhaseOneInterior.AddStone(stepA, interior, stone, moss, 1);
+            PhaseOneInterior.AddStone(stepB, interior, stone, moss, 2);
+            PhaseOneInterior.AddStone(stepC, interior, stone, moss, 3);
 
             foreach (var label in UnityEngine.Object.FindObjectsByType<TextMesh>(FindObjectsInactive.Include))
                 if (label.gameObject.scene == scene)
@@ -63,7 +63,8 @@ namespace Dreamscape.EditorTools
             exitLight.intensity = 0.8f;
             exitLight.transform.position = new Vector3(0f, 7.35f, 28f);
             var portal = Required("N7 - Porta de conclusao [transicao DS13]");
-            portal.transform.position = new Vector3(0f, 5.05f, 28f);
+            portal.transform.SetPositionAndRotation(new Vector3(0f, 4.95f, 27.65f), Quaternion.identity);
+            portal.transform.localScale = new Vector3(2.4f, 3.4f, 0.4f);
             portal.GetComponent<Renderer>().sharedMaterial = frame;
 
             var existingRoom = layout.Find(RoomName);
@@ -84,11 +85,11 @@ namespace Dreamscape.EditorTools
             Marker("N1 Coletavel", -8.05f, 0f, 5.1f + RoomOffset);
             Marker("N2 Isca", 4.75f, 0f, 6.5f);
             Marker("T0 Chao falso", 4.75f, 1.775f, 13.5f);
-            Marker("N3 Plataforma A", -5.5f, 0.25f, 7.5f);
-            Marker("N4 Plataforma B", -5.5f, 1.90f, 11f);
-            Marker("N5 Plataforma C", -5.5f, 3.55f, 16.5f);
+            Marker("N3 Plataforma A", -5.25f, 0.25f, 7.5f);
+            Marker("N4 Plataforma B", -5.25f, 1.90f, 11f);
+            Marker("N5 Plataforma C", -5.25f, 3.55f, 15.55f);
             Marker("N6 Patamar final", 0f, 3.55f, 26f);
-            Marker("N7 Conclusao", 0f, 3.55f, 28f);
+            Marker("N7 Conclusao", 0f, 3.55f, 27.65f);
             Physics.SyncTransforms();
             PhaseOneGraphSetup.SetupActiveScene();
 
@@ -153,9 +154,13 @@ namespace Dreamscape.EditorTools
             Marker("Livros flutuantes - Fase 1 patamar oeste", -7f, 6.25f, 21.3f);
             Marker("Livros flutuantes - Fase 1 alem da porta oeste", -4.8f, 6.6f, 26.2f);
             Marker("Livros flutuantes - Fase 1 alem da porta leste", 5.7f, 6.4f, 26.8f);
-            Marker("Relogio - Fase 1 horizonte", 0f, 7.27f, 28.1f);
+            var clock = Required("Relogio - Fase 1 horizonte");
+            clock.transform.SetPositionAndRotation(new Vector3(-4.45f, 7.27f, 28.1f), Quaternion.identity);
+            var clockMotion = new SerializedObject(clock.GetComponent<Spinner>());
+            clockMotion.FindProperty("degreesPerSecond").floatValue = 0f;
+            clockMotion.ApplyModifiedPropertiesWithoutUndo();
             Marker("Relogio - Fase 1 oeste", -8.2f, 5.6f, 15.5f);
-            Marker("Paginas flutuantes - Fase 1 relogio", 0f, 7.27f, 27.15f);
+            Marker("Paginas flutuantes - Fase 1 relogio", -4.45f, 7.27f, 27.15f);
             Marker("Particulas de sonho - Fase 1 oeste", -7f, 3.6f, 13.8f);
             Marker("Particulas de sonho - Fase 1 fundo", 0f, 5f, 26.8f);
             Marker("Particulas de sonho - Fase 1 ceu", 0f, 7.6f, 14.5f);

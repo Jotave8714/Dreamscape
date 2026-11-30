@@ -1,4 +1,5 @@
-using System.Collections.Generic;
+using System;
+using System.Linq;
 using Dreamscape.Phases;
 using UnityEditor;
 using UnityEngine;
@@ -47,65 +48,25 @@ namespace Dreamscape.EditorTools
             return material;
         }
 
-        internal static void AddStone(GameObject floor, Transform interior, Material rock, Material moss)
+        internal static void AddStone(GameObject floor, Transform interior, Material rock, Material moss, int variant)
         {
-            Mesh mesh = AssetDatabase.LoadAssetAtPath<Mesh>($"{Folder}/Pedra arredondada.asset");
-            if (mesh == null)
-            {
-                mesh = MakeStone();
-                AssetDatabase.CreateAsset(mesh, $"{Folder}/Pedra arredondada.asset");
-            }
+            string path = $"Assets/Art/Environment/PedrasFase1/Pedra_{variant}.obj";
+            Mesh mesh = AssetDatabase.LoadAllAssetsAtPath(path).OfType<Mesh>().SingleOrDefault();
+            if (mesh == null || mesh.subMeshCount != 2)
+                throw new InvalidOperationException($"Modelo de pedra incompleto: {path}");
+
             var body = new GameObject("Pedra com musgo", typeof(MeshFilter), typeof(MeshRenderer), typeof(StoneTurn));
             body.transform.SetParent(interior, false);
-            body.transform.position = floor.transform.position + Vector3.down * 0.17f;
-            body.transform.localScale = new Vector3(floor.transform.localScale.x * 1.04f, 0.86f,
-                floor.transform.localScale.z * 1.04f);
+            Vector3 size = mesh.bounds.size;
+            Vector3 scale = new Vector3(floor.transform.localScale.x * 1.06f / size.x, 0.86f / size.y,
+                floor.transform.localScale.z * 1.06f / size.z);
+            body.transform.localScale = scale;
+            Vector3 landing = floor.transform.position + Vector3.up * (floor.transform.localScale.y * 0.5f);
+            var topCenter = new Vector3(mesh.bounds.center.x, mesh.bounds.max.y, mesh.bounds.center.z);
+            body.transform.position = landing - Vector3.Scale(topCenter, scale);
             body.GetComponent<MeshFilter>().sharedMesh = mesh;
             body.GetComponent<MeshRenderer>().sharedMaterials = new[] { rock, moss };
             floor.GetComponent<Renderer>().enabled = false;
-        }
-
-        static Mesh MakeStone()
-        {
-            const int sides = 32;
-            var vertices = new List<Vector3>();
-            var uv = new List<Vector2>();
-            var edge = new List<int>();
-            var crown = new List<int>();
-            float[] heights = { -0.5f, -0.28f, 0.33f, 0.49f };
-            float[] widths = { 0.77f, 1f, 1f, 0.94f };
-            for (int ring = 0; ring < heights.Length; ring++)
-            for (int i = 0; i < sides; i++)
-            {
-                float angle = i * 2f * Mathf.PI / sides;
-                float x = Mathf.Cos(angle), z = Mathf.Sin(angle);
-                float roughness = 1f + 0.023f * Mathf.Sin(5f * angle) + 0.014f * Mathf.Cos(9f * angle);
-                float radius = 0.5f * widths[ring] * roughness;
-                var point = new Vector3(Mathf.Sign(x) * Mathf.Pow(Mathf.Abs(x), 0.36f) * radius, heights[ring],
-                    Mathf.Sign(z) * Mathf.Pow(Mathf.Abs(z), 0.36f) * radius);
-                vertices.Add(point);
-                uv.Add(new Vector2(point.x + 0.5f, point.z + 0.5f + (ring < 3 ? 0.18f * ring : 0f)));
-                if (ring == 0)
-                    continue;
-                int a = (ring - 1) * sides + i;
-                int b = (ring - 1) * sides + (i + 1) % sides;
-                var triangles = ring == 3 && i % 7 < 4 ? crown : edge;
-                triangles.AddRange(new[] { a, a + sides, b, b, a + sides, b + sides });
-            }
-
-            int top = vertices.Count;
-            vertices.Add(new Vector3(0f, 0.49f, 0f));
-            uv.Add(new Vector2(0.5f, 0.5f));
-            for (int i = 0; i < sides; i++)
-                crown.AddRange(new[] { top, 3 * sides + (i + 1) % sides, 3 * sides + i });
-            var mesh = new Mesh { name = "Pedra arredondada", subMeshCount = 2 };
-            mesh.SetVertices(vertices);
-            mesh.SetUVs(0, uv);
-            mesh.SetTriangles(edge, 0);
-            mesh.SetTriangles(crown, 1);
-            mesh.RecalculateNormals();
-            mesh.RecalculateBounds();
-            return mesh;
         }
     }
 }

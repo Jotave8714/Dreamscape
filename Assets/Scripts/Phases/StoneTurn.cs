@@ -10,7 +10,7 @@ namespace Dreamscape.Phases
 
         void Update()
         {
-            float angle = 3f * Mathf.Sin(Time.time * 0.65f + transform.position.z * 0.4f);
+            float angle = 6f * Mathf.Sin(Time.time * 0.65f + transform.position.z * 0.4f);
             transform.localRotation = rest * Quaternion.Euler(0f, angle, 0f);
         }
     }
