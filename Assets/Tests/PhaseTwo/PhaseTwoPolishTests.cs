@@ -97,7 +97,7 @@ namespace Dreamscape.Tests
             yield return Contact(new Vector3(0f, 0.05f, 3f));
             Assert.That(motor.SpeedMultiplier, Is.EqualTo(1.5f));
             Assert.That(Sound("Coleta"), Is.Not.Null);
-            Assert.That(GameObject.Find("Inicio").GetComponent<TextMesh>().text, Does.Contain("VELOCIDADE COLETADA"));
+            Assert.That(GameObject.Find("Inicio").GetComponent<TextMesh>().text, Is.EqualTo("Corra\nShift / L3"));
             Assert.That(bridge.HasStarted, Is.False);
         }
 
