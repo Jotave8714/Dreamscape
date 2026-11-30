@@ -495,9 +495,12 @@ namespace Dreamscape.EditorTools
         /// <summary>Texto 3D no cenário (nome da fase, dicas).</summary>
         public GameObject Sign(string text, Vector3 pos, float yaw = 0f, float size = 0.12f)
         {
+            if (!PhaseSignage.TryGetClue(text, out string clue))
+                return null;
+
             GameObject go = Empty("Letreiro - " + text, props, pos, yaw);
             var tm = go.AddComponent<TextMesh>();
-            tm.text = text;
+            tm.text = clue;
             tm.characterSize = size * 0.45f; // as fases pedem tamanhos pensados para uma escala maior
             tm.fontSize = 64;
             tm.anchor = TextAnchor.MiddleCenter;
@@ -506,6 +509,7 @@ namespace Dreamscape.EditorTools
             var font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             tm.font = font;
             go.GetComponent<MeshRenderer>().sharedMaterial = font.material;
+            PhaseSignage.Mount(tm);
             return go;
         }
 
