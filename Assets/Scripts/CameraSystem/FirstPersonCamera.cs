@@ -1,5 +1,6 @@
 using Dreamscape.Characters;
 using Dreamscape.Core;
+using Dreamscape.UI;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -23,7 +24,14 @@ namespace Dreamscape.CameraSystem
         SprintArms sprintArms;
         CharacterMotor motor;
         Camera view;
+        PlayerPunch punch;
         float normalFov, sprintFov, powerFov;
+
+        // queda ao morrer: a visão desaba até o chão, de cara, em tempo real (a tela de morte usa câmera lenta)
+        const float FallSeconds = 0.5f;
+        float deathStart = -1f;
+        float deathPitch;
+        bool fallToFloor, landed;
 
         internal void SetPowerFov(float offset) => powerFov = offset;
 
@@ -39,12 +47,31 @@ namespace Dreamscape.CameraSystem
             {
                 sprintArms = gameObject.AddComponent<SprintArms>();
                 sprintArms.Initialize(motor, view);
+                punch = PlayerPunch.For(character.gameObject);
+                punch.Thrown += sprintArms.Punch;
             }
+        }
+
+        void OnDestroy()
+        {
+            if (punch != null && sprintArms != null)
+                punch.Thrown -= sprintArms.Punch;
+        }
+
+        void OnDeath()
+        {
+            if (deathStart >= 0f)
+                return;
+            deathStart = Time.unscaledTime;
+            deathPitch = pitch;
+            fallToFloor = motor == null || motor.IsGrounded;
+            sprintArms?.PlayDeath();
         }
 
         void OnEnable()
         {
             look?.Enable();
+            DeathScreen.Started += OnDeath;
             if (sprintArms != null)
                 sprintArms.enabled = true;
             SetCursorLocked(!GamePause.IsPaused);
@@ -53,6 +80,7 @@ namespace Dreamscape.CameraSystem
         void OnDisable()
         {
             SetCursorLocked(false);
+            DeathScreen.Started -= OnDeath;
             if (sprintArms == null)
                 return;
             sprintArms.Hide();
@@ -73,7 +101,7 @@ namespace Dreamscape.CameraSystem
                 SetCursorLocked(true);
                 return;
             }
-            if (look == null || Time.deltaTime <= 0f)
+            if (look == null || Time.deltaTime <= 0f || deathStart >= 0f)
                 return;
 
             bool pointer = look.activeControl?.device is Pointer;
@@ -107,6 +135,28 @@ namespace Dreamscape.CameraSystem
             }
             // O motor gira o corpo ao andar; a direção da visão permanece independente.
             transform.rotation = Quaternion.Euler(pitch, yaw, 0f);
+            if (deathStart >= 0f)
+                Fall(eye.y - (character.center.y - character.height * 0.5f));
+        }
+
+        // cai de cara: aceleração de gravidade, um quique curto ao bater e um tremor
+        void Fall(float eyeHeight)
+        {
+            float t = (Time.unscaledTime - deathStart) / FallSeconds;
+            float k = Mathf.Clamp01(t);
+            float e = k * k;
+            float bounce = t > 1f ? Mathf.Sin(Mathf.Clamp01((t - 1f) / 0.35f) * Mathf.PI) * 0.06f * Mathf.Exp(-(t - 1f) * 4f) : 0f;
+            Vector3 forward = Quaternion.Euler(0f, yaw, 0f) * Vector3.forward;
+            float drop = fallToFloor ? (eyeHeight - 0.3f) * e - bounce : 0f;
+            transform.position += Vector3.down * drop + forward * 0.45f * e;
+            float shake = t > 1f ? Mathf.Exp(-(t - 1f) * 9f) * 2.2f : 0f;
+            transform.rotation = Quaternion.Euler(Mathf.Lerp(deathPitch, 62f, e) + Mathf.Sin(t * 70f) * shake, yaw,
+                Mathf.Lerp(0f, 14f, e) + Mathf.Cos(t * 55f) * shake);
+            if (t >= 1f && !landed)
+            {
+                landed = true;
+                if (fallToFloor) Dreamscape.Audio.GameAudio.Play("aterrissagem", null, 0.7f, 0f, true);
+            }
         }
 
         static void SetCursorLocked(bool value)

@@ -105,10 +105,19 @@ namespace Dreamscape.Tests
                 Assert.That(Object.FindAnyObjectByType<PhaseGoal>().GetComponent<Collider>().isTrigger, Is.True);
                 Assert.That(Object.FindAnyObjectByType<PhaseFallZone>().GetComponent<BoxCollider>().isTrigger, Is.True);
                 Assert.That(Object.FindObjectsByType<Camera>().Count(camera => camera.enabled), Is.EqualTo(1));
-                Assert.That(Object.FindObjectsByType<PowerUpPickup>().Length, Is.EqualTo(1));
-                Assert.That(phase == FirstPhase
-                    ? Object.FindAnyObjectByType<DoubleJumpPickup>() != null
-                    : Object.FindAnyObjectByType<SpeedPickup>() != null, Is.True);
+                if (phase == FirstPhase)
+                {
+                    // pulo duplo no corredor, supervelocidade na rampa do piso falso e super pulo (Pluma) nas pedras
+                    Assert.That(Object.FindObjectsByType<PowerUpPickup>().Length, Is.EqualTo(3), phase);
+                    Assert.That(Object.FindObjectsByType<DoubleJumpPickup>().Length, Is.EqualTo(1));
+                    Assert.That(Object.FindAnyObjectByType<SpeedPickup>(), Is.Not.Null);
+                    Assert.That(Object.FindAnyObjectByType<GravityPickup>(), Is.Not.Null);
+                }
+                else
+                {
+                    Assert.That(Object.FindObjectsByType<PowerUpPickup>().Length, Is.EqualTo(1), phase);
+                    Assert.That(Object.FindAnyObjectByType<SpeedPickup>(), Is.Not.Null);
+                }
             }
         }
 

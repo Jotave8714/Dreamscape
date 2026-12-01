@@ -1,5 +1,6 @@
 using Dreamscape.Characters;
 using Dreamscape.Core;
+using Dreamscape.UI;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -27,7 +28,7 @@ namespace Dreamscape
 
         void Update()
         {
-            if (!checkPlayerBelowHeight || restarting || GamePause.IsPaused)
+            if (!checkPlayerBelowHeight || restarting || GamePause.IsPaused || DeathScreen.IsPlaying)
                 return;
 
             if (player == null)
@@ -39,7 +40,14 @@ namespace Dreamscape
 
         private void TryRestart(Collider other)
         {
-            if (restarting || GamePause.IsPaused || !other.GetComponentInParent<PlayerInputController>())
+            // a Moema empurrada para o vão morre aqui
+            var moema = other.GetComponentInParent<Dreamscape.Characters.MoemaChaser>();
+            if (moema != null)
+            {
+                moema.Kill();
+                return;
+            }
+            if (restarting || GamePause.IsPaused || DeathScreen.IsPlaying || !other.GetComponentInParent<PlayerInputController>())
                 return;
 
             Restart();
@@ -55,7 +63,7 @@ namespace Dreamscape
                 return;
             }
 
-            SceneManager.LoadScene(scene.buildIndex, LoadSceneMode.Single);
+            DeathScreen.Play(() => SceneManager.LoadScene(scene.buildIndex, LoadSceneMode.Single));
         }
     }
 }
