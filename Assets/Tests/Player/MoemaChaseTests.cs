@@ -30,7 +30,8 @@ namespace Dreamscape.Tests.Player
             Assert.That(chaser, Is.Not.Null, "A Fase 1 deve ter a Moema perseguidora.");
             var firstMotor = Object.FindAnyObjectByType<PlayerInputController>();
 
-            float deadline = Time.realtimeSinceStartup + 15f;
+            // presa pelo tempo de jaula, depois salta e anda até o jogador
+            float deadline = Time.realtimeSinceStartup + chaser.GraceSeconds + 12f;
             bool cracked = false;
             while (Time.realtimeSinceStartup < deadline && !cracked)
             {

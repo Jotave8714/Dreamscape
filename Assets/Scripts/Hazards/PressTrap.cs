@@ -13,6 +13,7 @@ namespace Dreamscape.Hazards
         [SerializeField, Min(0f)] float offset;
 
         Vector3 top;
+        int lastStage = -1;
         float Cycle => timeUp + fall + timeDown + rise;
         float T => (Time.timeSinceLevelLoad + offset) % Cycle;
 
@@ -29,6 +30,15 @@ namespace Dreamscape.Hazards
             else if (t < timeUp + fall + timeDown) h = 0f;
             else h = (t - timeUp - fall - timeDown) / rise;
             transform.localPosition = top + Vector3.down * drop * (1f - h);
+
+            // 0 = no alto, 1 = descendo, 2 = embaixo (bateu), 3 = subindo
+            int stage = t < timeUp ? 0 : t < timeUp + fall ? 1 : t < timeUp + fall + timeDown ? 2 : 3;
+            if (stage != lastStage)
+            {
+                if (lastStage >= 0 && stage == 2) PlaySound("prensa_desce", 0.6f);
+                else if (lastStage >= 0 && stage == 3) PlaySound("prensa_sobe", 0.3f);
+                lastStage = stage;
+            }
         }
     }
 }

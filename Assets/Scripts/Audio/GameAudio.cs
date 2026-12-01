@@ -30,6 +30,7 @@ namespace Dreamscape.Audio
         static void ResetStatics()
         {
             instance = null;
+            listener = null;
             cache.Clear();
         }
 
@@ -109,6 +110,19 @@ namespace Dreamscape.Audio
             return m.Success ? "fase" + m.Groups[1].Value : null;
         }
 
+        /// <summary>Troca a música da cena (ex.: a perseguição da Moema). Ao recarregar a fase volta a música dela.</summary>
+        public static void SwitchMusic(string key, bool loop = true)
+        {
+            if (!string.IsNullOrEmpty(key)) Instance.PlayMusic(key, loop);
+        }
+
+        /// <summary>Volta para a música da cena atual (ex.: depois que a Moema morre).</summary>
+        public static void RestoreSceneMusic()
+        {
+            string key = MusicFor(SceneManager.GetActiveScene().name, out bool loop);
+            if (key != null) Instance.PlayMusic(key, loop);
+        }
+
         void PlayMusic(string key, bool loop)
         {
             if (key == playing && music[current].isPlaying) return;
@@ -168,6 +182,36 @@ namespace Dreamscape.Audio
                 src.spatialBlend = 0f;
             }
             src.Play();
+        }
+
+        /// <summary>Clipe de Resources/Sons (ou null se não existir).</summary>
+        public static AudioClip Clip(string sound) => string.IsNullOrEmpty(sound) ? null : Load("Sons/" + sound);
+
+        /// <summary>
+        /// Fonte 3D de curto alcance presa a um objeto do mundo (armadilhas): volume cai em linha reta até zero em
+        /// <paramref name="range"/> metros, então só se ouve chegando perto. Respeita a pausa do jogo.
+        /// </summary>
+        public static AudioSource NearbySource(GameObject host, float range)
+        {
+            var s = host.AddComponent<AudioSource>();
+            s.playOnAwake = false;
+            s.spatialBlend = 1f;
+            s.rolloffMode = AudioRolloffMode.Linear;
+            s.minDistance = 1.5f;
+            s.maxDistance = range;
+            s.dopplerLevel = 0f;
+            s.spread = 60f;
+            return s;
+        }
+
+        static AudioListener listener;
+
+        /// <summary>Distância do ouvinte (câmera) até <paramref name="point"/>; infinito se não houver ouvinte.</summary>
+        public static float ListenerDistance(Vector3 point)
+        {
+            if (listener == null || !listener.isActiveAndEnabled)
+                listener = Object.FindAnyObjectByType<AudioListener>();
+            return listener == null ? float.PositiveInfinity : Vector3.Distance(listener.transform.position, point);
         }
 
         /// <summary>Toca uma das variações "nome_0", "nome_1"... ao acaso.</summary>
@@ -235,9 +279,11 @@ namespace Dreamscape.Audio
         Vector3 last;
         float travelled, nextCall;
         Transform player;
+        MoemaChaser chaser;
 
         void Start()
         {
+            chaser = GetComponent<MoemaChaser>();
             last = transform.position;
             nextCall = Time.time + Random.Range(2f, 4f);
             var p = FindAnyObjectByType<PlayerInputController>();
@@ -249,6 +295,8 @@ namespace Dreamscape.Audio
             if (Time.deltaTime <= 0f) return;
             Vector3 d = transform.position - last; d.y = 0f;
             last = transform.position;
+            // voando, sumida ou desmaiada não há passos nem gritos (o voo tem as batidas de asa)
+            if (chaser != null && (chaser.IsFlying || chaser.IsDead || chaser.IsFainted)) { travelled = 0f; return; }
             travelled += d.magnitude;
             if (travelled > 1.3f)
             {

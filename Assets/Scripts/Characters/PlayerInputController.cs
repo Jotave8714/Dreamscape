@@ -9,7 +9,8 @@ namespace Dreamscape.Characters
     /// <summary>
     /// Lê o Input System (mapa "Player" do InputSystem_Actions) e comanda o <see cref="CharacterMotor"/>
     /// do protagonista. O movimento é relativo à câmera.
-    /// Teclado: WASD anda, Shift corre, C agacha, Espaço pula. Controle: analógico esquerdo, L3, B/Círculo, A/X.
+    /// Teclado: WASD anda, Shift corre, C agacha, Espaço pula, botão esquerdo do mouse dá soco.
+    /// Controle: analógico esquerdo, L3, B/Círculo, A/X.
     /// </summary>
     [RequireComponent(typeof(CharacterMotor))]
     [DisallowMultipleComponent]
@@ -31,7 +32,8 @@ namespace Dreamscape.Characters
 
         CharacterMotor motor;
         InputActionMap map;
-        InputAction move, sprint, crouch, jump, interact;
+        InputAction move, sprint, crouch, jump, interact, attack;
+        PlayerPunch punch;
         bool crouchToggled, sprintToggled;
         bool inputEnabled = true;
         bool CanReadInput => inputEnabled && !GameFlow.IsCrossingGate;
@@ -56,6 +58,8 @@ namespace Dreamscape.Characters
             crouch = map.FindAction("Crouch", true);
             jump = map.FindAction("Jump", true);
             interact = map.FindAction("Interact");
+            attack = map.FindAction("Attack");
+            punch = PlayerPunch.For(gameObject);
         }
 
         // feito aqui, e não na cena, para valer em todas as fases sem editar os arquivos .unity
@@ -79,6 +83,9 @@ namespace Dreamscape.Characters
             sprint.performed += OnSprint;
             if (interact != null)
                 interact.performed += OnInteract;
+            if (attack != null)
+                attack.performed += OnAttack;
+            DeathScreen.Started += OnDeath;
         }
 
         void OnDisable()
@@ -90,6 +97,9 @@ namespace Dreamscape.Characters
             sprint.performed -= OnSprint;
             if (interact != null)
                 interact.performed -= OnInteract;
+            if (attack != null)
+                attack.performed -= OnAttack;
+            DeathScreen.Started -= OnDeath;
             StopMotor();
         }
 
@@ -170,6 +180,18 @@ namespace Dreamscape.Characters
                 hit.collider.TryGetComponent(out PhaseRoomDoor door))
                 door.Open();
         }
+
+        void OnAttack(InputAction.CallbackContext context)
+        {
+            if (!CanReadInput || GamePause.IsPaused)
+                return;
+            // com o mouse solto, o primeiro clique só prende o cursor na janela (ver FirstPersonCamera)
+            if (context.control?.device is Pointer && Cursor.lockState != CursorLockMode.Locked)
+                return;
+            punch.TryPunch(cameraTransform != null ? cameraTransform : Camera.main?.transform);
+        }
+
+        void OnDeath() => SetInputEnabled(false);
 
         void StopMotor()
         {
