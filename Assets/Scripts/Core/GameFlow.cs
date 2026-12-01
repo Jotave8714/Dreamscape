@@ -24,6 +24,40 @@ namespace Dreamscape.Core
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetCutsceneSkip() => SkipCutscenes = false;
 
+        /// <summary>
+        /// As 10 fases do jogo. As duas primeiras têm uma cena; as outras juntam duas cenas seguidas do build (duas
+        /// partes): a porta da primeira parte leva à segunda e quem cai na segunda recomeça dela.
+        /// </summary>
+        static readonly string[][] Phases =
+        {
+            new[] { "DS07_Fase1_Jogavel" },
+            new[] { "DS09_Fase2_Jogavel" },
+            new[] { "Fase3_CorredorDasLuzes", "Fase4_BlocoDeAulas" },
+            new[] { "Fase5_Laboratorio", "Fase6_OficinaDasSerras" },
+            new[] { "Fase7_Despertar", "Fase8_SaguaoDosSussurros" },
+            new[] { "Fase9_EstantesSemFim", "Fase10_EscadariaDeLivros" },
+            new[] { "Fase11_SalaDeLeituraFlutuante", "Fase12_ArquivoDasLembrancas" },
+            new[] { "Fase13_AlaProibida", "Fase14_TorreDoRelogio" },
+            new[] { "Fase15_MarDePaginas", "Fase16_ObservatorioDosSonhos" },
+            new[] { "Fase17_Despertar", "Fase18_JardimDasEntrelinhas" },
+        };
+
+        public static int PhaseCount => Phases.Length;
+
+        /// <summary>Número da fase (1 a 10) e da parte (1 ou 2) de uma cena; falso para cenas fora das fases.</summary>
+        public static bool PhaseInfo(string scene, out int phase, out int part, out int parts)
+        {
+            for (int i = 0; i < Phases.Length; i++)
+            {
+                int k = System.Array.IndexOf(Phases[i], scene);
+                if (k < 0) continue;
+                phase = i + 1; part = k + 1; parts = Phases[i].Length;
+                return true;
+            }
+            phase = part = parts = 0;
+            return false;
+        }
+
         public static bool HasSave => SavedSceneAvailable(out _);
         public static bool CanStartNewGame => FirstPhase() != null;
         public static bool MenuAvailable => Application.CanStreamedLevelBeLoaded(MenuScene);

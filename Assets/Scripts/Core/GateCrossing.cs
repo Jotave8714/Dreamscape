@@ -81,7 +81,7 @@ namespace Dreamscape.Core
             title = NewText("Nome da fase", font, 46, new Vector2(0, -10));
             if (PhaseTitle(Destination, out string n, out string name))
             {
-                number.text = "FASE " + n;
+                number.text = n;
                 title.text = name;
             }
         }
@@ -207,20 +207,19 @@ namespace Dreamscape.Core
             title.rectTransform.localScale = Vector3.one * Mathf.Lerp(0.96f, 1.03f, k);
         }
 
-        /// <summary>"Fase3_CorredorDasLuzes" vira ("3", "Corredor das Luzes").</summary>
+        /// <summary>Cartão da travessia: "FASE 3" (ou "FASE 3 · PARTE 2") e o nome do trecho, tirado do nome da cena.</summary>
         internal static bool PhaseTitle(string scene, out string number, out string name)
         {
             number = name = null;
-            var m = PhaseName.Match(scene ?? "");
-            if (!m.Success) return false;
-            number = m.Groups[1].Value;
-            switch (number)
+            if (!GameFlow.PhaseInfo(scene, out int phase, out int part, out int parts)) return false;
+            number = parts > 1 && part > 1 ? $"FASE {phase}  ·  PARTE {part}" : $"FASE {phase}";
+            switch (phase)
             {
-                case "1": name = "A Biblioteca"; return true;
-                case "2": name = "A Ponte"; return true;
+                case 1: name = "A Biblioteca"; return true;
+                case 2: name = "A Ponte"; return true;
             }
-            string raw = m.Groups[2].Success ? m.Groups[2].Value : "";
-            if (raw.Length == 0 || raw == "Jogavel") { name = ""; return true; }
+            var m = PhaseName.Match(scene ?? "");
+            string raw = m.Success && m.Groups[2].Success ? m.Groups[2].Value : "";
             var sb = new StringBuilder();
             foreach (Match w in Regex.Matches(raw, "[A-Z][a-z]*"))
             {
