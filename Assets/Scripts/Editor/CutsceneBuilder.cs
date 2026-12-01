@@ -26,6 +26,10 @@ namespace Dreamscape.EditorTools
         static readonly Vector3 Pufe = new Vector3(1.5f, 0f, 2.5f);
         static readonly Vector3 Campus = new Vector3(100f, 0f, 0f);
         static float seatTop = 0.45f;
+        // dormindo: deitado no tapete, cabeça apoiada no pufe (o corpo inclina para a cabeça subir até a almofada)
+        const float BedDist = 1.38f, BedLift = 0.05f, BedTilt = 13f;
+        static Vector3 Bed => Pufe + new Vector3(0f, BedLift, -BedDist);
+        static Vector3 SleepFace => Pufe + new Vector3(0f, 0.36f, -0.52f);
 
         public static string BuildAll() => BuildIntro() + "\n" + BuildFinal() + "\n" + AddToBuild();
 
@@ -75,7 +79,10 @@ namespace Dreamscape.EditorTools
                 K(32f, Pufe + new Vector3(0.75f, 1.0f, -1.55f), face, 34f),
                 // 7. close: o sono vence
                 K(32f, face + new Vector3(0.05f, 0.03f, -0.95f), face, 30f, true),
-                K(38f, face + new Vector3(0.03f, 0.02f, -0.7f), face, 28f),
+                K(36f, face + new Vector3(0.03f, 0.02f, -0.75f), face, 28f),
+                // 7b. escorrega do pufe e deita no tapete, a cabeça na almofada
+                K(36f, Pufe + new Vector3(2.1f, 0.95f, -1.6f), Pufe + new Vector3(0f, 0.4f, -0.7f), 40f, true),
+                K(38f, Pufe + new Vector3(1.9f, 0.85f, -1.45f), Pufe + new Vector3(0f, 0.3f, -0.75f), 38f),
                 // 8. o caderno escorrega para o chão
                 K(38f, Pufe + new Vector3(1.4f, 0.32f, -1.3f), Pufe + new Vector3(0.6f, 0.2f, -0.2f), 40f, true),
                 K(41f, Pufe + new Vector3(1.5f, 0.38f, -1.45f), Pufe + new Vector3(0.6f, 0.25f, -0.2f), 40f),
@@ -83,8 +90,8 @@ namespace Dreamscape.EditorTools
                 K(41f, Pufe + new Vector3(-2.2f, 2.6f, -2.6f), Pufe + Vector3.up * 0.8f, 48f, true),
                 K(49f, Pufe + new Vector3(2.4f, 3.1f, -2.2f), Pufe + Vector3.up * 1.1f, 52f),
                 // 10. mergulho no rosto dele, clarão e título
-                K(49f, face + new Vector3(0f, 0.05f, -1.4f), face, 34f, true),
-                K(53f, face + new Vector3(0f, 0f, -0.35f), face, 22f));
+                K(49f, Pufe + new Vector3(1.7f, 2.3f, -2.6f), SleepFace + new Vector3(0f, -0.15f, -0.45f), 40f, true),
+                K(53f, Pufe + new Vector3(0.8f, 1.35f, -1.7f), SleepFace + new Vector3(0f, -0.2f, -0.55f), 30f));
 
             float sitAt = 22.3f;
             ClipInfo enterClip = Anim(Anim1, "Sitting_Enter");
@@ -96,16 +103,18 @@ namespace Dreamscape.EditorTools
                     CK(0f, Anim(Anim1, "Walk_Loop"), 0f, 0.85f), CK(sitAt - 0.7f, Anim(Anim1, "Idle_Loop"), 0.35f),
                     CK(sitAt, enterClip.clip, 0.25f, hold: true),
                     CK(sitAt + enterClip.length - 0.2f, Anim(Anim1, "Sitting_Idle_Loop").clip, 0.3f),
+                    CK(36.2f, Anim(Anim2, "LayToIdle").clip, 1.7f, speed: 0f, hold: true),
                 },
                 poses = new[] { P(0, "Nenhum"), P(27.4f, "Bocejo", 1.1f), P(30.3f, "Nenhum", 1.2f), P(33f, "Cochilo", 2.6f),
-                    P(38.4f, "Apagado", 2f) },
+                    P(35.8f, "Nenhum", 0.8f), P(38.2f, "Inclina", 1.6f) },
                 moves = new[]
                 {
                     // campus: anda pela calçada até a porta da biblioteca
                     M(0f, C(0.8f, 0f, -14f), 0f, true), M(17f, C(0.8f, 0f, 3.6f), 0f),
                     // biblioteca: entra pela porta leste e vai até o pufe
                     M(17f, door, 270f, true), M(21.3f, Pufe + new Vector3(0.9f, 0f, -0.9f), 300f),
-                    M(22.1f, seat, 180f), M(54f, seat, 180f),
+                    M(22.1f, seat, 180f), M(36.2f, seat, 180f),
+                    MR(37.9f, Bed, new Vector3(BedTilt, 180f, 0f)), MR(54f, Bed, new Vector3(BedTilt, 180f, 0f)),
                 },
             }, new ActorSpec
             {
@@ -158,7 +167,7 @@ namespace Dreamscape.EditorTools
             so.FindProperty("creditsStart").floatValue = 35f;
 
             Vector3 C(float x, float y, float z) => Campus + new Vector3(x, y, z);
-            Vector3 floor = Pufe + new Vector3(0.2f, 0f, -1.25f);     // dormiu e escorregou para o tapete
+            Vector3 floor = Bed - new Vector3(0f, BedLift, 0f);     // dormiu no tapete, cabeça no pufe
             Vector3 standFace = floor + new Vector3(0f, 1.62f, 0f);
             Vector3 moemaStop = floor + new Vector3(-1.55f, 0f, -0.35f);
             float toStudent = Quaternion.LookRotation(floor - moemaStop).eulerAngles.y;
@@ -169,8 +178,8 @@ namespace Dreamscape.EditorTools
             float upAt = 7f, upEnd = upAt + getUp.length;
             Cams(so,
                 // 1. clarão; ele dormindo no tapete, visto de cima
-                K(0f, floor + new Vector3(0.1f, 2.3f, 0.5f), floor + new Vector3(0f, 0.15f, 0f), 42f, true),
-                K(7f, floor + new Vector3(0.05f, 1.9f, 0.35f), floor + new Vector3(0f, 0.15f, 0f), 40f),
+                K(0f, SleepFace + new Vector3(0.6f, 2.5f, -1.9f), SleepFace + new Vector3(0f, -0.25f, -0.7f), 42f, true),
+                K(7f, SleepFace + new Vector3(0.45f, 2.0f, -1.5f), SleepFace + new Vector3(0f, -0.2f, -0.6f), 40f),
                 // 2. levanta
                 K(7f, floor + new Vector3(2.2f, 1.1f, -2.4f), floor + new Vector3(0f, 0.8f, 0f), 42f, true),
                 K(upEnd + 1f, floor + new Vector3(2f, 1.3f, -2.2f), floor + new Vector3(0f, 1.3f, 0f), 40f),
@@ -213,7 +222,8 @@ namespace Dreamscape.EditorTools
                 poses = new[] { P(0f, "Nenhum"), P(16.3f, "OlharEsquerda", 0.9f), P(19.5f, "Nenhum", 0.6f) },
                 moves = new[]
                 {
-                    M(0f, floor, 180f), M(upEnd + 0.4f, floor, 180f), M(16.4f, floor, toMoema), M(28f, floor, toMoema),
+                    MR(0f, Bed, new Vector3(BedTilt, 180f, 0f)), MR(upAt, Bed, new Vector3(BedTilt, 180f, 0f)), M(upAt + 1.1f, floor, 180f),
+                    M(upEnd + 0.4f, floor, 180f), M(16.4f, floor, toMoema), M(28f, floor, toMoema),
                     M(28.1f, floor, 70f, true), M(32f, door, 100f),
                     M(32f, C(0.8f, 0f, 4f), 180f, true), M(48f, C(0.8f, 0f, -16f), 180f, true), M(58f, C(0.8f, 0f, -28f), 180f),
                 },
@@ -450,8 +460,9 @@ namespace Dreamscape.EditorTools
 
             var books = Enumerable.Range(0, 7).Select(k => Mat($"Assets/Design/Fases/Kit_Livro_{k}.mat")).ToArray();
             var rnd = new System.Random(7);
-            for (int i = 0; i < 5; i++) Shelf(root, new Vector3(-7.55f, 0, -4.2f + i * 1.9f), 90f, wood, books, rnd);
-            for (int i = 0; i < 5; i++) Shelf(root, new Vector3(-5.6f + i * 1.9f, 0, -5.55f), 0f, wood, books, rnd);
+            var extraLights = new List<Light>();
+            for (int i = 0; i < 5; i++) Shelf(root, new Vector3(-7.55f, 0, -4.2f + i * 1.9f), 270f, wood, books, rnd);
+            for (int i = 0; i < 5; i++) Shelf(root, new Vector3(-5.6f + i * 1.9f, 0, -5.55f), 180f, wood, books, rnd);
             foreach (var p in new[] { new Vector3(-3.4f, 0, 0.4f), new Vector3(-3.4f, 0, -2.6f), new Vector3(4.6f, 0, -3.3f) })
             {
                 Box(root, "Tampo", p + new Vector3(0, 0.75f, 0), new Vector3(2.2f, 0.05f, 1.0f), darkWood);
@@ -476,6 +487,7 @@ namespace Dreamscape.EditorTools
                 }
             }
             seatTop = Pouf(root, Pufe);
+            Cozy(root, evening, wood, darkWood, steel, books, rnd, extraLights);
 
             var sun = new GameObject("Sol", typeof(Light)).GetComponent<Light>();
             sun.type = LightType.Directional;
@@ -484,7 +496,7 @@ namespace Dreamscape.EditorTools
             sun.intensity = evening ? 2.2f : 2.4f;
             sun.transform.rotation = Quaternion.Euler(evening ? 9f : 14f, evening ? 200f : 165f, 0f);
             RenderSettings.sun = sun;
-            var lights = new List<Light>();
+            var lights = new List<Light>(extraLights);
             foreach (var x in new[] { -4f, 0f, 4f })
                 foreach (var z in new[] { -3f, 1.5f })
                 {
@@ -527,6 +539,97 @@ namespace Dreamscape.EditorTools
             Sphere(p, "Almofada", new Vector3(0, 0.37f, 0), new Vector3(0.74f, 0.14f, 0.74f), fabric);
             Sphere(p, "Botão", new Vector3(0, 0.44f, 0), new Vector3(0.05f, 0.02f, 0.05f), piping);
             return 0.44f;
+        }
+
+        /// <summary>O canto de leitura onde ele dorme e o resto da sala: estantes na parede leste, teto de ripas,
+        /// rodapé de madeira, luminária de piso quente ao lado do pufe, mesinha, almofadas, livros no chão e pendentes.</summary>
+        static void Cozy(Transform root, bool evening, Material wood, Material darkWood, Material steel, Material[] books, System.Random rnd, List<Light> lights)
+        {
+            var slat = Tri("Ripas do teto", "madeira", 0.5f, new Color(1.05f, 0.92f, 0.78f));
+            var shade = Lit("Cúpula da luminária", new Color(0.95f, 0.88f, 0.72f), 0.2f, 0f, evening ? new Color(1.6f, 1.15f, 0.6f) : new Color(0.3f, 0.25f, 0.18f));
+            var cushionA = Lit("Almofada azul", new Color(0.12f, 0.28f, 0.6f), 0.15f);
+            var cushionB = Lit("Almofada terracota", new Color(0.72f, 0.33f, 0.2f), 0.15f);
+            var rug = Tri("Tapete redondo", "carpete", 1.2f, new Color(0.55f, 0.62f, 0.78f));
+            var mug = Lit("Caneca", new Color(0.92f, 0.92f, 0.9f), 0.6f);
+            var blue = Lit("Azul UNIFOR", new Color(0.05f, 0.24f, 0.62f), 0.55f);
+
+            // teto de ripas de madeira por baixo da laje escura e rodapé alto
+            for (float x = -7.7f; x <= 7.8f; x += 0.42f)
+                Box(root, "Ripa", new Vector3(x, 3.93f, 0f), new Vector3(0.2f, 0.06f, 11.8f), slat);
+            Box(root, "Rodapé sul", new Vector3(0, 0.45f, -5.88f), new Vector3(15.8f, 0.9f, 0.05f), darkWood);
+            Box(root, "Rodapé oeste", new Vector3(-7.88f, 0.45f, 0), new Vector3(0.05f, 0.9f, 11.8f), darkWood);
+            Box(root, "Rodapé leste", new Vector3(7.88f, 0.45f, 3.4f), new Vector3(0.05f, 0.9f, 5.2f), darkWood);
+
+            // estantes na parede leste e no fim da parede sul
+            Shelf(root, new Vector3(7.55f, 0, 2.0f), 90f, wood, books, rnd);
+            Shelf(root, new Vector3(7.55f, 0, 3.9f), 90f, wood, books, rnd);
+            Shelf(root, new Vector3(7.55f, 0, -3.3f), 90f, wood, books, rnd);
+            Shelf(root, new Vector3(4.0f, 0, -5.55f), 180f, wood, books, rnd);
+            Shelf(root, new Vector3(5.9f, 0, -5.55f), 180f, wood, books, rnd);
+
+            // placa da biblioteca na parede leste, acima das estantes
+            var sign = new GameObject("Placa Biblioteca UNIFOR").transform;
+            sign.SetParent(root, false);
+            sign.localPosition = new Vector3(7.86f, 3.05f, 2.95f);
+            sign.localRotation = Quaternion.Euler(0f, 270f, 0f);
+            Local(sign, "Fundo", new Vector3(0, 0, 0.02f), new Vector3(3.4f, 0.55f, 0.03f), mug);
+            var txt = new GameObject("Letras").transform;
+            txt.SetParent(sign, false);
+            txt.localPosition = new Vector3(0, 0, -0.01f);
+            Letters(txt, "BIBLIOTECA  ·  UNIFOR", 0.26f, blue, new Color(0.05f, 0.24f, 0.62f));
+
+            // tapete redondo sob o pufe, almofadas e livros espalhados
+            Cyl(root, "Tapete redondo", Pufe + new Vector3(0f, 0.016f, -0.7f), new Vector3(2.8f, 0.006f, 2.8f), rug);
+            var c1 = Sphere(root, "Almofada", Pufe + new Vector3(-0.85f, 0.09f, -0.15f), new Vector3(0.5f, 0.18f, 0.48f), cushionA);
+            c1.transform.localRotation = Quaternion.Euler(4f, 28f, 6f);
+            var c2 = Sphere(root, "Almofada", Pufe + new Vector3(0.75f, 0.08f, 0.35f), new Vector3(0.44f, 0.16f, 0.42f), cushionB);
+            c2.transform.localRotation = Quaternion.Euler(-5f, -20f, 3f);
+            for (int i = 0; i < 4; i++)
+            {
+                var b = Box(root, "Livro no chão", Pufe + new Vector3(-0.95f + i * 0.05f, 0.03f + i * 0.045f, -1.05f), new Vector3(0.22f, 0.04f, 0.3f), books[(i + 3) % 7]);
+                b.transform.localRotation = Quaternion.Euler(0f, 15f + i * 9f, 0f);
+            }
+            var open = Box(root, "Livro aberto", Pufe + new Vector3(-0.55f, 0.025f, -1.55f), new Vector3(0.42f, 0.02f, 0.3f), mug);
+            open.transform.localRotation = Quaternion.Euler(0f, -25f, 0f);
+
+            // mesinha com abajur, livros e caneca
+            Vector3 side = Pufe + new Vector3(-0.95f, 0f, 0.55f);
+            Cyl(root, "Mesinha", side + new Vector3(0, 0.5f, 0), new Vector3(0.5f, 0.02f, 0.5f), darkWood);
+            Cyl(root, "Pé da mesinha", side + new Vector3(0, 0.25f, 0), new Vector3(0.05f, 0.25f, 0.05f), steel);
+            Cyl(root, "Base da mesinha", side + new Vector3(0, 0.01f, 0), new Vector3(0.32f, 0.01f, 0.32f), steel);
+            Cyl(root, "Caneca", side + new Vector3(0.12f, 0.57f, -0.05f), new Vector3(0.08f, 0.05f, 0.08f), mug);
+            for (int i = 0; i < 3; i++)
+                Box(root, "Livro na mesinha", side + new Vector3(-0.08f, 0.53f + i * 0.04f, 0.04f), new Vector3(0.2f, 0.035f, 0.27f), books[(i + 1) % 7]);
+
+            // luminária de piso: a luz quente do cantinho
+            Vector3 lamp = Pufe + new Vector3(0.95f, 0f, 0.75f);
+            Cyl(root, "Haste da luminária", lamp + new Vector3(0, 0.75f, 0), new Vector3(0.03f, 0.75f, 0.03f), steel);
+            Cyl(root, "Base da luminária", lamp + new Vector3(0, 0.015f, 0), new Vector3(0.3f, 0.015f, 0.3f), steel);
+            Cyl(root, "Cúpula", lamp + new Vector3(0, 1.55f, 0), new Vector3(0.42f, 0.14f, 0.42f), shade);
+            var l = new GameObject("Luz da luminária", typeof(Light)).GetComponent<Light>();
+            l.transform.SetParent(root, false);
+            l.transform.position = lamp + new Vector3(0, 1.4f, 0);
+            l.type = LightType.Point;
+            l.range = 4.5f;
+            l.intensity = evening ? 3.2f : 0.6f;
+            l.color = new Color(1f, 0.72f, 0.42f);
+            l.shadows = LightShadows.Soft;
+            lights.Add(l);
+
+            // pendentes sobre as mesas de estudo
+            foreach (var p in new[] { new Vector3(-3.4f, 0, 0.4f), new Vector3(-3.4f, 0, -2.6f), new Vector3(4.6f, 0, -3.3f) })
+            {
+                Cyl(root, "Fio do pendente", p + new Vector3(0, 3.4f, 0), new Vector3(0.01f, 0.5f, 0.01f), steel);
+                Sphere(root, "Pendente", p + new Vector3(0, 2.85f, 0), new Vector3(0.34f, 0.22f, 0.34f), shade);
+                var pl = new GameObject("Luz do pendente", typeof(Light)).GetComponent<Light>();
+                pl.transform.SetParent(root, false);
+                pl.transform.position = p + new Vector3(0, 2.7f, 0);
+                pl.type = LightType.Point;
+                pl.range = 3.5f;
+                pl.intensity = evening ? 1.8f : 0.3f;
+                pl.color = new Color(1f, 0.78f, 0.5f);
+                lights.Add(pl);
+            }
         }
 
         static GameObject Notebook()
