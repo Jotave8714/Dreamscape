@@ -77,7 +77,7 @@ namespace Dreamscape.EditorTools
                 new PowerRouteSearch.Connection(0, 1), new PowerRouteSearch.Connection(1, 0),
                 new PowerRouteSearch.Connection(0, 4), new PowerRouteSearch.Connection(1, 4),
                 new PowerRouteSearch.Connection(0, 2), new PowerRouteSearch.Connection(2, 3),
-                new PowerRouteSearch.Connection(4, 5, true), new PowerRouteSearch.Connection(5, 6),
+                new PowerRouteSearch.Connection(4, 5, true), new PowerRouteSearch.Connection(5, 6, true),
                 new PowerRouteSearch.Connection(6, 7), new PowerRouteSearch.Connection(7, 8)
             };
             var connections = serialized.FindProperty("connections");

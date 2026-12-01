@@ -12,6 +12,7 @@ namespace Dreamscape.Hazards
         [SerializeField, Min(0.1f)] float delay = 0.8f;
         [SerializeField, Min(0.1f)] float fallSpeed = 12f;
         [SerializeField] float shake = 0.04f;
+        [SerializeField] bool reactToAirbornePlayers;
 
         float stepTime = -1f;
         Vector3 rest;
@@ -29,14 +30,27 @@ namespace Dreamscape.Hazards
                 stepTime = Time.time;
         }
 
-        // o CharacterController não gera OnCollisionEnter; um raio curto acima do piso detecta quem está em cima
+        // O CharacterController não gera OnCollisionEnter. A primeira fase também detecta
+        // quem salta por cima, para que o piso falso não sirva de apoio para um segundo salto comum.
         void FixedUpdate()
         {
             if (stepTime >= 0f)
                 return;
+            if (reactToAirbornePlayers && solid is BoxCollider box)
+            {
+                Vector3 size = Vector3.Scale(box.transform.lossyScale, box.size);
+                size = new Vector3(Mathf.Abs(size.x), Mathf.Abs(size.y), Mathf.Abs(size.z));
+                Vector3 origin = box.transform.TransformPoint(box.center) + transform.up * (size.y * 0.5f + 1.60f);
+                DetectPlayers(origin, new Vector3(size.x * 0.5f, 1.65f, size.z * 0.5f));
+                return;
+            }
             Bounds b = solid.bounds;
-            Vector3 center = new Vector3(b.center.x, b.max.y + 0.1f, b.center.z);
-            Vector3 half = new Vector3(b.extents.x * 0.9f, 0.15f, b.extents.z * 0.9f);
+            DetectPlayers(new Vector3(b.center.x, b.max.y + 0.1f, b.center.z),
+                new Vector3(b.extents.x * 0.9f, 0.15f, b.extents.z * 0.9f));
+        }
+
+        void DetectPlayers(Vector3 center, Vector3 half)
+        {
             foreach (Collider c in Physics.OverlapBox(center, half, transform.rotation, ~0, QueryTriggerInteraction.Ignore))
                 Step(c);
         }

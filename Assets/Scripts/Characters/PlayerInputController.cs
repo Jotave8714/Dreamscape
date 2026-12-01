@@ -1,4 +1,6 @@
 using Dreamscape.Core;
+using Dreamscape.Phases;
+using Dreamscape.UI;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -29,7 +31,7 @@ namespace Dreamscape.Characters
 
         CharacterMotor motor;
         InputActionMap map;
-        InputAction move, sprint, crouch, jump;
+        InputAction move, sprint, crouch, jump, interact;
         bool crouchToggled, sprintToggled;
         bool inputEnabled = true;
         bool CanReadInput => inputEnabled && !GameFlow.IsCrossingGate;
@@ -39,6 +41,8 @@ namespace Dreamscape.Characters
         void Awake()
         {
             motor = GetComponent<CharacterMotor>();
+            motor.EnableSprintStamina();
+            SprintStaminaHud.Attach(motor);
             AssignAnimatorController();
             InputActionAsset asset = actions != null ? actions : InputSystem.actions;
             if (asset == null)
@@ -52,6 +56,7 @@ namespace Dreamscape.Characters
             sprint = map.FindAction("Sprint", true);
             crouch = map.FindAction("Crouch", true);
             jump = map.FindAction("Jump", true);
+            interact = map.FindAction("Interact");
         }
 
         // feito aqui, e não na cena, para valer em todas as fases sem editar os arquivos .unity
@@ -73,6 +78,8 @@ namespace Dreamscape.Characters
             jump.performed += OnJump;
             crouch.performed += OnCrouch;
             sprint.performed += OnSprint;
+            if (interact != null)
+                interact.performed += OnInteract;
         }
 
         void OnDisable()
@@ -82,6 +89,8 @@ namespace Dreamscape.Characters
             jump.performed -= OnJump;
             crouch.performed -= OnCrouch;
             sprint.performed -= OnSprint;
+            if (interact != null)
+                interact.performed -= OnInteract;
             StopMotor();
         }
 
@@ -101,7 +110,7 @@ namespace Dreamscape.Characters
             Vector2 input = Vector2.ClampMagnitude(move.ReadValue<Vector2>(), 1f);
             motor.SetMoveInput(CameraRelative(input));
 
-            if (input.sqrMagnitude < 0.01f)
+            if (input.sqrMagnitude < 0.01f || motor.IsSprintExhausted)
                 sprintToggled = false;
             motor.SetSprint(toggleSprint ? sprintToggled : sprint.IsPressed());
             motor.SetCrouch(toggleCrouch ? crouchToggled : crouch.IsPressed());
@@ -149,6 +158,18 @@ namespace Dreamscape.Characters
             crouchToggled = false; // correr levanta
             if (toggleSprint)
                 sprintToggled = !sprintToggled;
+        }
+
+        void OnInteract(InputAction.CallbackContext _)
+        {
+            if (!CanReadInput || GamePause.IsPaused)
+                return;
+
+            Transform view = cameraTransform != null ? cameraTransform : Camera.main?.transform;
+            if (view != null && Physics.Raycast(view.position, view.forward, out RaycastHit hit, 2.5f,
+                    Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) &&
+                hit.collider.TryGetComponent(out PhaseRoomDoor door))
+                door.Open();
         }
 
         void StopMotor()

@@ -6,10 +6,12 @@ using Dreamscape.CameraSystem;
 using Dreamscape.Characters;
 using Dreamscape.Core;
 using Dreamscape.PowerUps;
+using Dreamscape.Phases;
 using Dreamscape.UI;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.SceneManagement;
@@ -98,6 +100,7 @@ namespace Dreamscape.Tests
             {
                 yield return Load(phase);
                 Assert.That(Object.FindObjectsByType<PlayerInputController>().Length, Is.EqualTo(1));
+                Assert.That(Object.FindAnyObjectByType<MoemaCompanion>(), Is.Null, phase);
                 Assert.That(Object.FindObjectsByType<PhaseGoal>().Length, Is.EqualTo(1));
                 Assert.That(Object.FindAnyObjectByType<PhaseGoal>().GetComponent<Collider>().isTrigger, Is.True);
                 Assert.That(Object.FindAnyObjectByType<PhaseFallZone>().GetComponent<BoxCollider>().isTrigger, Is.True);
@@ -155,15 +158,116 @@ namespace Dreamscape.Tests
         }
 
         [UnityTest]
-        public IEnumerator CompanionCannotActivateTheExit()
+        public IEnumerator NonPlayerCannotActivateTheExit()
         {
             yield return Load(FirstPhase);
-            MoemaCompanion companion = Object.FindAnyObjectByType<MoemaCompanion>();
-            companion.enabled = false;
-            CharacterMotor motor = companion.GetComponent<CharacterMotor>();
-            motor.Teleport(ExitPosition(), Quaternion.identity);
+            var other = new GameObject("Personagem sem controles", typeof(CharacterController));
+            other.transform.position = ExitPosition();
+            other.GetComponent<CharacterController>().Move(Vector3.down * 0.01f);
             yield return new WaitForSeconds(0.2f);
             Assert.That(SceneManager.GetActiveScene().name, Is.EqualTo(FirstPhase));
+        }
+
+        [UnityTest]
+        public IEnumerator SprintStaminaCapsRunningAndRecoversWithSubtleFov()
+        {
+            yield return Load(FirstPhase);
+            CharacterMotor motor = PlayerMotor();
+            Camera camera = Camera.main;
+            float normalFov = camera.fieldOfView;
+            Transform hud = motor.transform.Find("Estamina");
+            var visibility = hud.GetComponent<CanvasGroup>();
+            var fill = (RectTransform)hud.Find("Trilho/Preenchimento");
+            Assert.That(visibility.alpha, Is.Zero);
+            Assert.That(hud.GetComponentsInChildren<Text>(true), Is.Empty);
+
+            Keys(Key.A, Key.LeftShift);
+            yield return new WaitForSeconds(0.45f);
+            Assert.That(camera.fieldOfView - normalFov, Is.InRange(2f, 3.1f));
+            Assert.That(visibility.alpha, Is.GreaterThan(0.9f));
+            Assert.That(fill.anchorMax.x, Is.EqualTo(motor.SprintStamina).Within(0.01f));
+
+            yield return new WaitForSeconds(2.05f);
+            Keys(Key.D, Key.LeftShift);
+            yield return new WaitForSeconds(2.28f);
+            Assert.That(motor.IsSprinting, Is.True);
+            yield return new WaitForSeconds(0.35f);
+            Assert.That(motor.IsSprinting, Is.False);
+            Assert.That(motor.SprintStamina, Is.LessThan(0.02f));
+
+            yield return new WaitForSeconds(0.95f);
+            Assert.That(motor.IsSprinting, Is.False, "Segurar Shift não deve relançar a corrida.");
+            Assert.That(motor.SprintStamina, Is.GreaterThan(0.15f));
+            Assert.That(camera.fieldOfView, Is.EqualTo(normalFov).Within(0.05f));
+
+            Keys();
+            yield return new WaitForSeconds(1.7f);
+            Assert.That(motor.SprintStamina, Is.EqualTo(1f));
+            Assert.That(visibility.alpha, Is.LessThan(0.05f));
+            Keys(Key.A, Key.LeftShift);
+            yield return new WaitForSeconds(0.3f);
+            Assert.That(motor.IsSprinting, Is.True);
+        }
+
+        [UnityTest]
+        public IEnumerator SprintArmsAlternateOnlyWhileRunningAndHideAfterRelease()
+        {
+            yield return Load(FirstPhase);
+            Transform camera = Object.FindAnyObjectByType<FirstPersonCamera>().transform;
+            Transform left = camera.Find("Braço esquerdo");
+            Transform right = camera.Find("Braço direito");
+            Assert.That(left.gameObject.activeSelf || right.gameObject.activeSelf, Is.False);
+
+            Keys(Key.LeftShift);
+            yield return new WaitForSeconds(0.2f);
+            Assert.That(left.gameObject.activeSelf || right.gameObject.activeSelf, Is.False);
+
+            Keys(Key.A, Key.LeftShift);
+            yield return new WaitForSeconds(0.16f);
+            Assert.That(PlayerMotor().IsSprinting, Is.True);
+            Assert.That(left.gameObject.activeSelf && right.gameObject.activeSelf, Is.True);
+            Transform leftWrist = left.Find("Pulso");
+            Transform rightWrist = right.Find("Pulso");
+            float minDifference = 0f;
+            float maxDifference = 0f;
+            for (int i = 0; i < 38; i++)
+            {
+                float difference = leftWrist.localPosition.z - rightWrist.localPosition.z;
+                minDifference = Mathf.Min(minDifference, difference);
+                maxDifference = Mathf.Max(maxDifference, difference);
+                yield return null;
+            }
+            Assert.That(minDifference, Is.LessThan(-0.07f));
+            Assert.That(maxDifference, Is.GreaterThan(0.07f));
+            Assert.That(left.GetComponentsInChildren<Collider>().Length, Is.Zero);
+            Keys(Key.A);
+            yield return new WaitForSeconds(0.2f);
+            Assert.That(left.gameObject.activeSelf || right.gameObject.activeSelf, Is.False);
+        }
+
+        [UnityTest]
+        public IEnumerator InteractOpensTheRoomDoorOnlyWhenAimedWithinReach()
+        {
+            yield return Load(FirstPhase);
+            var door = Object.FindAnyObjectByType<PhaseRoomDoor>();
+            var target = door.GetComponent<Collider>().bounds.center;
+            var view = Camera.main.transform;
+            Assert.That(door.IsOpen, Is.False);
+            view.rotation = Quaternion.LookRotation(target - view.position);
+            Keys(Key.E);
+            InputSystem.Update();
+            yield return new WaitForSeconds(0.65f);
+            Assert.That(door.IsOpen, Is.False);
+            Keys();
+            InputSystem.Update();
+
+            PlayerMotor().Teleport(new Vector3(target.x + 1f, 0f, target.z), Quaternion.identity);
+            yield return null;
+            view.rotation = Quaternion.LookRotation(target - view.position);
+            Keys(Key.E);
+            InputSystem.Update();
+            yield return new WaitForSeconds(0.65f);
+            Assert.That(door.IsOpen, Is.True);
         }
 
         [UnityTest]
@@ -202,6 +306,26 @@ namespace Dreamscape.Tests
             yield return WaitForScene(ThirdPhase);
             Assert.That(PlayerMotor().SpeedMultiplier, Is.EqualTo(1f));
             Assert.That(SaveSystem.LoadScene(), Is.EqualTo(ThirdPhase));
+        }
+
+        [UnityTest]
+        public IEnumerator CampaignPortalsLeadFromPhaseThreeToPhaseFive()
+        {
+            const string fourth = "Fase4_BlocoDeAulas";
+            const string fifth = "Fase5_Laboratorio";
+            yield return Load(ThirdPhase);
+
+            foreach (string scene in new[] { fourth, fifth })
+            {
+                var exit = Object.FindAnyObjectByType<PhaseGoal>();
+                Assert.That(exit, Is.Not.Null);
+                PlayerMotor().Teleport(ExitPosition(), Quaternion.identity);
+                yield return WaitForScene(scene);
+                Assert.That(Object.FindAnyObjectByType<PlayerInputController>(), Is.Not.Null);
+                Assert.That(Object.FindAnyObjectByType<PhaseFallZone>(), Is.Not.Null);
+                Assert.That(Object.FindAnyObjectByType<MoemaCompanion>(), Is.Null);
+                Assert.That(SaveSystem.LoadScene(), Is.EqualTo(scene));
+            }
         }
 
         [UnityTest]
@@ -277,6 +401,77 @@ namespace Dreamscape.Tests
                 Assert.That(Object.FindAnyObjectByType<SpeedPickup>(), Is.Not.Null);
                 Assert.That(Vector3.Distance(PlayerMotor().transform.position, spawn), Is.LessThan(0.2f));
             }
+        }
+
+        [UnityTest]
+        public IEnumerator PauseMenuButtonsRespondToMouseAndRestartTheCurrentPhase()
+        {
+            yield return Load(FirstPhase);
+            var oldPlayer = Object.FindAnyObjectByType<PlayerInputController>();
+            var mouse = InputSystem.AddDevice<Mouse>();
+            try
+            {
+                yield return OpenPauseWithKeyboard();
+                yield return ClickPauseButton(mouse, "Continuar");
+                Assert.That(GamePause.IsPaused, Is.False);
+                Assert.That(Object.FindAnyObjectByType<PlayerInputController>(), Is.SameAs(oldPlayer));
+
+                oldPlayer.Motor.SetMaxAirJumps(1);
+                yield return OpenPauseWithKeyboard();
+                yield return ClickPauseButton(mouse, "Reiniciar fase");
+                float deadline = Time.realtimeSinceStartup + 5f;
+                while (oldPlayer != null && Time.realtimeSinceStartup < deadline)
+                    yield return null;
+                Assert.That(oldPlayer == null, Is.True, "O clique deve recarregar a mesma fase.");
+                Assert.That(SceneManager.GetActiveScene().name, Is.EqualTo(FirstPhase));
+                Assert.That(PlayerMotor().MaxAirJumps, Is.Zero);
+                Assert.That(GamePause.IsPaused, Is.False);
+
+                yield return OpenPauseWithKeyboard();
+                yield return ClickPauseButton(mouse, "Menu principal");
+                yield return WaitForScene(GameFlow.MenuScene);
+                Assert.That(GamePause.IsPaused, Is.False);
+            }
+            finally
+            {
+                InputSystem.RemoveDevice(mouse);
+            }
+        }
+
+        IEnumerator OpenPauseWithKeyboard()
+        {
+            Keys(Key.Escape);
+            yield return null;
+            Keys();
+            yield return null;
+            Assert.That(GamePause.IsPaused, Is.True);
+            Assert.That(Cursor.lockState, Is.EqualTo(CursorLockMode.None));
+        }
+
+        static IEnumerator ClickPauseButton(Mouse mouse, string name)
+        {
+            var menu = Object.FindAnyObjectByType<PauseMenu>();
+            var button = menu.GetComponentsInChildren<Button>().Single(item => item.name == name);
+            Canvas.ForceUpdateCanvases();
+            Vector2 point = RectTransformUtility.WorldToScreenPoint(null, button.transform.position);
+            var hits = new System.Collections.Generic.List<RaycastResult>();
+            EventSystem.current.RaycastAll(new PointerEventData(EventSystem.current) { position = point }, hits);
+            Assert.That(hits.Count > 0 ? hits[0].gameObject.GetComponentInParent<Button>() : null, Is.SameAs(button));
+            var pointer = new MouseState { position = point };
+            var press = new MouseState { position = point }.WithButton(MouseButton.Left);
+            mouse.MakeCurrent();
+            InputSystem.QueueStateEvent(mouse, pointer);
+            InputSystem.Update();
+            yield return null;
+            InputSystem.QueueStateEvent(mouse, press);
+            InputSystem.Update();
+            Assert.That(mouse.leftButton.isPressed, Is.True);
+            yield return null;
+            InputSystem.QueueStateEvent(mouse, pointer);
+            InputSystem.Update();
+            Assert.That(mouse.leftButton.isPressed, Is.False);
+            yield return null;
+            yield return null;
         }
 
         [UnityTest]

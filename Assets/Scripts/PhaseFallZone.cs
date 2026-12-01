@@ -8,7 +8,11 @@ namespace Dreamscape
     [RequireComponent(typeof(BoxCollider))]
     public sealed class PhaseFallZone : MonoBehaviour
     {
+        [SerializeField] bool checkPlayerBelowHeight;
+        [SerializeField] float fallbackHeight = -8f;
+
         private bool restarting;
+        PlayerInputController player;
 
         private void Reset()
         {
@@ -21,11 +25,28 @@ namespace Dreamscape
 
         private void OnTriggerStay(Collider other) => TryRestart(other);
 
+        void Update()
+        {
+            if (!checkPlayerBelowHeight || restarting || GamePause.IsPaused)
+                return;
+
+            if (player == null)
+                player = FindAnyObjectByType<PlayerInputController>();
+            if (player != null && player.gameObject.scene == gameObject.scene &&
+                player.transform.position.y < fallbackHeight)
+                Restart();
+        }
+
         private void TryRestart(Collider other)
         {
             if (restarting || GamePause.IsPaused || !other.GetComponentInParent<PlayerInputController>())
                 return;
 
+            Restart();
+        }
+
+        void Restart()
+        {
             restarting = true;
             var scene = gameObject.scene;
             if (scene.buildIndex < 0)
