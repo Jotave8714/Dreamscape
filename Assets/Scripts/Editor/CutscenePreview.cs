@@ -58,6 +58,7 @@ namespace Dreamscape.EditorTools
             }
             Object.DestroyImmediate(rt);
             Object.DestroyImmediate(tex);
+            director.ReleaseGraphs();
             return frame + " quadros";
         }
     }

@@ -48,7 +48,12 @@ namespace Dreamscape.Core
         public static void StartFirstPhase()
         {
             string first = FirstPhase();
-            if (first != null) LoadScene(first);
+            if (first != null)
+            {
+                // a abertura termina mergulhando no sonho: a travessia mostra o nome da primeira fase
+                if (!SkipCutscenes && !IsCrossingGate) GateCrossing.StartCrossing(first);
+                else LoadScene(first);
+            }
             else if (MenuAvailable) LoadScene(MenuScene);
         }
 

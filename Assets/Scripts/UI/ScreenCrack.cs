@@ -29,6 +29,7 @@ namespace Dreamscape.UI
         {
             IsPlaying = true;
             onDone = done;
+            Dreamscape.Audio.GameAudio.Play("vidro", null, 0.85f, 0f, true);
             StartCoroutine(Run());
         }
 

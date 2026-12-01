@@ -72,6 +72,7 @@ namespace Dreamscape.Hazards
                 transform.localPosition = rest + Random.insideUnitSphere * shake;
                 return;
             }
+            if (solid.enabled) Dreamscape.Audio.GameAudio.Play("desabar", transform.position, 0.8f);
             solid.enabled = false;
             transform.localPosition += Vector3.down * fallSpeed * Time.deltaTime;
             if (elapsed > delay + 3f)
