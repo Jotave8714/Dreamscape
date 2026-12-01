@@ -95,7 +95,12 @@ namespace Dreamscape.Cutscenes
         {
             if (finished) return;
             // o primeiro segundo ignora o pulo: quem chega apertando Espaço/clique (pulo do jogo) não pula sem querer
-            if (time > 1f && SkipPressed()) { Finish(); return; }
+            // só conta um aperto novo depois do primeiro segundo (botão segurado desde o jogo não pula)
+            if (time > 1f && SkipPressedNow()) skipArmed = true;
+            if (!SkipHeld()) skipArmed = false;
+            if (skipArmed) skipHold += Time.unscaledDeltaTime;
+            else skipHold = Mathf.Max(0f, skipHold - Time.unscaledDeltaTime * 2f);
+            if (skipHold >= SkipSeconds) { Finish(); return; }
             float previous = time > 0f ? time : -1f;
             time += Time.deltaTime;
             foreach (var cue in sounds)
@@ -112,12 +117,25 @@ namespace Dreamscape.Cutscenes
 
         void OnDestroy() => ReleaseGraphs();
 
-        static bool SkipPressed()
+        // segurar (não só apertar) para pular: um toque sem querer não joga a história fora
+        const float SkipSeconds = 0.8f;
+        float skipHold;
+        bool skipArmed;
+
+        static bool SkipPressedNow()
         {
             var k = Keyboard.current; var m = Mouse.current; var g = Gamepad.current;
             return (k != null && (k.escapeKey.wasPressedThisFrame || k.enterKey.wasPressedThisFrame || k.spaceKey.wasPressedThisFrame)) ||
                    (m != null && m.leftButton.wasPressedThisFrame) ||
                    (g != null && (g.startButton.wasPressedThisFrame || g.buttonSouth.wasPressedThisFrame));
+        }
+
+        static bool SkipHeld()
+        {
+            var k = Keyboard.current; var m = Mouse.current; var g = Gamepad.current;
+            return (k != null && (k.escapeKey.isPressed || k.enterKey.isPressed || k.spaceKey.isPressed)) ||
+                   (m != null && m.leftButton.isPressed) ||
+                   (g != null && (g.startButton.isPressed || g.buttonSouth.isPressed));
         }
 
         // ------------------------------------------------------------------ avaliação
@@ -135,7 +153,12 @@ namespace Dreamscape.Cutscenes
             if (white != null) white.color = new Color(1, 1, 1, Value(whiteFlash, t, 0f));
             if (caption != null) UpdateCaption(t);
             UpdateCredits(t);
-            if (skipHint != null) skipHint.color = new Color(1, 1, 1, Mathf.Clamp01((t - 1.5f) * 0.5f) * 0.4f);
+            if (skipHint != null)
+            {
+                float hold = Mathf.Clamp01(skipHold / SkipSeconds);
+                skipHint.color = new Color(1, 1, 1, Mathf.Max(Mathf.Clamp01((t - 1.5f) * 0.5f) * 0.4f, hold > 0f ? 0.5f + hold * 0.5f : 0f));
+                skipHint.text = GameSettings.Text("segure ESC para pular", "hold ESC to skip") + (hold > 0f ? "  " + new string('|', Mathf.CeilToInt(hold * 10f)) : "");
+            }
         }
 
         void EvaluateCamera(float t)
@@ -178,6 +201,7 @@ namespace Dreamscape.Cutscenes
                 {
                     float dt = Mathf.Max(Time.deltaTime, 1e-4f);
                     Vector3 v = (tr.position - actor.lastPosition) / dt;
+                    if ((tr.position - actor.lastPosition).sqrMagnitude > 4f) v = Vector3.zero; // corte de cena: teletransporte, não corrida
                     actor.animator.SetFloat("Speed", Application.isPlaying ? new Vector2(v.x, v.z).magnitude : (a.linear ? 1.3f : 0f), 0.15f, dt);
                     actor.animator.SetBool("Grounded", true);
                 }
@@ -362,7 +386,7 @@ namespace Dreamscape.Cutscenes
             caption.rectTransform.sizeDelta = new Vector2(1700f, 100f);
             caption.gameObject.AddComponent<Shadow>().effectDistance = new Vector2(2f, -2f);
 
-            skipHint = Label(root.transform, GameSettings.Text("ESC  pular", "ESC  skip"), font, 14, TextAnchor.MiddleRight);
+            skipHint = Label(root.transform, GameSettings.Text("segure ESC para pular", "hold ESC to skip"), font, 14, TextAnchor.MiddleRight);
             skipHint.rectTransform.anchorMin = skipHint.rectTransform.anchorMax = new Vector2(1f, 1f);
             skipHint.rectTransform.pivot = new Vector2(1f, 1f);
             skipHint.rectTransform.anchoredPosition = new Vector2(-40f, -48f);

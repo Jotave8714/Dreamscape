@@ -24,6 +24,7 @@ namespace Dreamscape.CameraSystem
         CharacterMotor motor;
         Camera view;
         float normalFov, sprintFov, powerFov;
+        float dip, dipVelocity;
 
         internal void SetPowerFov(float offset) => powerFov = offset;
 
@@ -39,7 +40,21 @@ namespace Dreamscape.CameraSystem
             {
                 sprintArms = gameObject.AddComponent<SprintArms>();
                 sprintArms.Initialize(motor, view);
+                motor.Landed += OnLanded;
             }
+        }
+
+        void OnDestroy()
+        {
+            if (motor != null) motor.Landed -= OnLanded;
+        }
+
+        // pouso dá um leve afundar da câmera, proporcional à queda
+        void OnLanded()
+        {
+            // só quedas de verdade (pulo ou mais): pousar de um degrau ou de um teletransporte não mexe a câmera
+            if (motor.LastLandingSpeed > 4.5f)
+                dip = -Mathf.Lerp(0.03f, 0.13f, Mathf.InverseLerp(4.5f, 14f, motor.LastLandingSpeed));
         }
 
         void OnEnable()
@@ -98,7 +113,8 @@ namespace Dreamscape.CameraSystem
             if (character == null)
                 return;
             Vector3 eye = character.center + Vector3.up * (character.height * 0.5f - eyeInset);
-            transform.position = character.transform.TransformPoint(eye);
+            dip = Mathf.SmoothDamp(dip, 0f, ref dipVelocity, 0.09f);
+            transform.position = character.transform.TransformPoint(eye) + Vector3.up * dip;
             if (motor != null && !view.orthographic && !GamePause.IsPaused)
             {
                 bool running = motor.IsSprinting && motor.HorizontalSpeed > motor.WalkSpeed * 0.55f;

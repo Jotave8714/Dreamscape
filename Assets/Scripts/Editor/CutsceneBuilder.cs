@@ -128,11 +128,12 @@ namespace Dreamscape.EditorTools
             Captions(so,
                 Cap(1.2f, 6.2f, "Universidade de Fortaleza  ·  18h47", "University of Fortaleza  ·  6:47 PM"),
                 Cap(8f, 13f, "Último dia de provas.", "Last day of exams."),
-                Cap(27.6f, 31.6f, "Três provas na mesma semana...", "Three exams in the same week..."),
+                Cap(27.6f, 31.6f, "Três provas num dia só...", "Three exams in one day..."),
                 Cap(33.4f, 37.6f, "Só cinco minutinhos...", "Just five more minutes..."),
-                Cap(50.4f, 54f, "D R E A M S C A P E", "D R E A M S C A P E"));
-            Floats(so, "blackFade", (0f, 1f), (1.4f, 0f), (16.7f, 0f), (17f, 1f), (17.35f, 0f), (52.6f, 0f), (53.2f, 1f), (54f, 1f));
-            Floats(so, "whiteFlash", (0f, 0f), (51.6f, 0f), (52.5f, 1f), (53.2f, 0f));
+                Cap(46.8f, 49.2f, "Acorda... antes que ela te alcance.", "Wake up... before she catches you."),
+                Cap(51.2f, 54f, "D R E A M S C A P E", "D R E A M S C A P E"));
+            Floats(so, "blackFade", (0f, 1f), (1.4f, 0f), (16.7f, 0f), (17f, 1f), (17.35f, 0f), (35.9f, 0f), (36.3f, 1f), (37.7f, 1f), (38.2f, 0f), (53.3f, 0f), (53.9f, 1f), (54f, 1f));
+            Floats(so, "whiteFlash", (0f, 0f), (49.3f, 0f), (50.1f, 1f), (51f, 0f));
             Floats(so, "dreamWeight", (0f, 0f), (41.5f, 0f), (47.5f, 1f), (54f, 1f));
             Floats(so, "lightScale", (0f, 1f), (41.2f, 1f), (41.45f, 0.15f), (41.7f, 1.1f), (42.1f, 0.1f), (42.5f, 0.9f),
                 (43f, 0.05f), (44.5f, 0.7f), (54f, 0.7f));
@@ -142,7 +143,8 @@ namespace Dreamscape.EditorTools
             for (float t = 17.2f; t < 21.3f; t += 0.55f) cues.Add((t, "passo_" + ((int)(t * 10) % 4), 0.32f));
             cues.Add((39.75f, "caderno", 0.7f));
             for (int i = 0; i < 6; i++) cues.Add((43.3f + i * 1.1f, "pagina_" + (i % 3), 0.35f));
-            cues.Add((51.4f, "clarao", 0.6f));
+            cues.Add((49.1f, "clarao", 0.6f));
+            cues.Add((46.5f, "ema_grito", 0.35f));
             Sounds(so, cues);
             so.ApplyModifiedPropertiesWithoutUndo();
             return Save(scene, "Cutscene_Abertura");
@@ -175,13 +177,13 @@ namespace Dreamscape.EditorTools
             Vector3 door = new Vector3(7.4f, 0f, -0.4f);
 
             var getUp = Anim(Anim2, "LayToIdle");
-            float upAt = 7f, upEnd = upAt + getUp.length;
+            float upAt = 4f, upEnd = upAt + getUp.length;
             Cams(so,
                 // 1. clarão; ele dormindo no tapete, visto de cima
                 K(0f, SleepFace + new Vector3(0.6f, 2.5f, -1.9f), SleepFace + new Vector3(0f, -0.25f, -0.7f), 42f, true),
-                K(7f, SleepFace + new Vector3(0.45f, 2.0f, -1.5f), SleepFace + new Vector3(0f, -0.2f, -0.6f), 40f),
+                K(upAt, SleepFace + new Vector3(0.45f, 2.0f, -1.5f), SleepFace + new Vector3(0f, -0.2f, -0.6f), 40f),
                 // 2. levanta
-                K(7f, floor + new Vector3(2.2f, 1.1f, -2.4f), floor + new Vector3(0f, 0.8f, 0f), 42f, true),
+                K(upAt, floor + new Vector3(2.2f, 1.1f, -2.4f), floor + new Vector3(0f, 0.8f, 0f), 42f, true),
                 K(upEnd + 1f, floor + new Vector3(2f, 1.3f, -2.2f), floor + new Vector3(0f, 1.3f, 0f), 40f),
                 // 3. close: confuso
                 K(upEnd + 1f, standFace + new Vector3(0.25f, 0f, -1.1f), standFace, 32f, true),
@@ -242,7 +244,8 @@ namespace Dreamscape.EditorTools
             Captions(so,
                 Cap(13f, 15.8f, "Foi... só um sonho?", "Was it... just a dream?"),
                 Cap(21.3f, 23.6f, "MOEMA?!", "MOEMA?!"),
-                Cap(25f, 27.6f, "...bora pra casa.", "...let's go home."));
+                Cap(25f, 27.6f, "...bora pra casa.", "...let's go home."),
+                Cap(32.5f, 35.5f, "Universidade de Fortaleza  ·  6h02", "University of Fortaleza  ·  6:02 AM"));
             Floats(so, "whiteFlash", (0f, 1f), (2.6f, 0f));
             var cues = new List<(float, string, float)> { (0.05f, "clarao", 0.5f), (20.9f, "ema_grito", 0.75f) };
             for (float t = 16.2f; t < 20.6f; t += 0.5f) cues.Add((t, "ema_passo_" + ((int)(t * 10) % 3), 0.4f));
@@ -252,7 +255,7 @@ namespace Dreamscape.EditorTools
             Floats(so, "blackFade", (0f, 0f), (31.6f, 0f), (31.85f, 1f), (32.2f, 0f), (34f, 0f), (36f, 0.45f), (55f, 0.45f), (57.5f, 1f), (58f, 1f));
             var lines = new[]
             {
-                "D R E A M S C A P E", "", "", "Um jogo de", "", "João Victor Feijó", "Nelson Prado", "João Paulo Del Vecchio", "", "",
+                "D R E A M S C A P E", "", "", "Um jogo de", "", "João Victor Feijó", "Nelson Prado", "João Paulo Del Vecchio", "Lucas P. Magalhães", "", "",
                 "Universidade de Fortaleza", "Ciência da Computação", "2026", "", "",
                 "Animações de captura de movimento", "Quaternius — Universal Animation Library (CC0)", "", "",
                 "Participação especial", "", "Moema, a ema", "", "", "", "Obrigado por jogar!",

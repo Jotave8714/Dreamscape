@@ -95,6 +95,8 @@ namespace Dreamscape.Characters
         public event Action Landed;
 
         public bool IsGrounded { get; private set; }
+        /// <summary>Velocidade de queda no último pouso (m/s), para câmera e som.</summary>
+        public float LastLandingSpeed { get; private set; }
         public bool IsCrouching { get; private set; }
         public bool IsSprinting { get; private set; }
         public float SprintStamina => sprintRemaining / SprintDuration;
@@ -203,13 +205,17 @@ namespace Dreamscape.Characters
             UpdateHorizontal(dt);
             UpdateVertical(dt);
 
+            float fallSpeed = -verticalVelocity;
             CollisionFlags flags = controller.Move((horizontalVelocity + Vector3.up * verticalVelocity) * dt);
             if ((flags & CollisionFlags.Above) != 0 && verticalVelocity > 0f)
                 verticalVelocity = 0f;
 
             IsGrounded = controller.isGrounded;
             if (IsGrounded && !wasGrounded)
+            {
+                LastLandingSpeed = Mathf.Max(0f, fallSpeed);
                 Landed?.Invoke();
+            }
             wasGrounded = IsGrounded;
 
             UpdateRotation(dt);

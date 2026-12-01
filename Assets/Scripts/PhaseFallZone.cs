@@ -55,7 +55,7 @@ namespace Dreamscape
                 return;
             }
 
-            SceneManager.LoadScene(scene.buildIndex, LoadSceneMode.Single);
+            PhaseRestart.Restart(scene);
         }
     }
 }

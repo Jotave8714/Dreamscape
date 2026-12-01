@@ -32,7 +32,7 @@ namespace Dreamscape.UI
             gameObject.AddComponent<GraphicRaycaster>();
 
             RectTransform panel = Rect("Encerramento", transform, new Vector2(1920f, 1080f));
-            panel.gameObject.AddComponent<Image>().color = new Color(0.08f, 0.05f, 0.18f);
+            panel.gameObject.AddComponent<Image>().color = new Color(0.05f, 0.03f, 0.12f);
             var layout = panel.gameObject.AddComponent<VerticalLayoutGroup>();
             layout.childAlignment = TextAnchor.MiddleCenter;
             layout.spacing = 32f;
@@ -41,7 +41,14 @@ namespace Dreamscape.UI
             layout.childForceExpandWidth = false;
             layout.childForceExpandHeight = false;
 
-            Label(panel, GameSettings.Text("PROTÓTIPO CONCLUÍDO", "PROTOTYPE COMPLETE"), 48, new Vector2(1600f, 100f));
+            Label(panel, GameSettings.Text("FIM", "THE END"), 72, new Vector2(1600f, 120f));
+            Label(panel, GameSettings.Text("Você acordou na UNIFOR. Foi só um sonho... ou não?",
+                "You woke up at UNIFOR. Was it just a dream... or not?"), 22, new Vector2(1700f, 60f));
+            string stats = GameSettings.Text($"10 fases concluídas  ·  {GameFlow.Restarts} recomeços", $"10 levels cleared  ·  {GameFlow.Restarts} retries");
+            float secs = GameFlow.RunSeconds;
+            if (secs > 0f)
+                stats += GameSettings.Text("  ·  tempo ", "  ·  time ") + $"{(int)(secs / 60f)}:{(int)(secs % 60f):00}";
+            Label(panel, stats, 18, new Vector2(1700f, 50f));
             Label(panel, GameSettings.Text("Obrigado por jogar Dreamscape!", "Thanks for playing Dreamscape!"), 26, new Vector2(1600f, 70f));
             Button again = Button(panel, "NewGame", GameSettings.Text("JOGAR NOVAMENTE", "PLAY AGAIN"), GameFlow.NewGame);
             Button(panel, "MainMenu", GameSettings.Text("MENU PRINCIPAL", "MAIN MENU"), GameFlow.ReturnToMenu);

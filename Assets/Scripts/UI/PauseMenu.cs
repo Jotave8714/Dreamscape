@@ -63,7 +63,7 @@ namespace Dreamscape.UI
         {
             bool toggle = (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame) ||
                           (Gamepad.current != null && Gamepad.current.startButton.wasPressedThisFrame);
-            if (!toggle || GameFlow.IsCrossingGate || ScreenCrack.IsPlaying)
+            if (!toggle || GameFlow.IsCrossingGate || ScreenCrack.IsPlaying || PhaseRestart.InProgress)
                 return;
 
             if (GamePause.IsPaused)
@@ -124,6 +124,8 @@ namespace Dreamscape.UI
         void RefreshTexts()
         {
             titleLabel.text = GameSettings.Text("PAUSADO", "PAUSED");
+            if (GateCrossing.PhaseTitle(UnityEngine.SceneManagement.SceneManager.GetActiveScene().name, out string number, out string name))
+                titleLabel.text += $"\n<size=26>{number}{(string.IsNullOrEmpty(name) ? "" : "  ·  " + name)}</size>";
             resumeLabel.text = GameSettings.Text("CONTINUAR", "RESUME");
             restartLabel.text = GameSettings.Text("REINICIAR FASE", "RESTART LEVEL");
             menuLabel.text = GameSettings.Text("MENU PRINCIPAL", "MAIN MENU");
@@ -163,7 +165,7 @@ namespace Dreamscape.UI
             layout.childForceExpandHeight = false;
 
             GameObject title = CreateLabel("Titulo", panel.transform, "", 64);
-            title.GetComponent<RectTransform>().sizeDelta = new Vector2(800f, 120f);
+            title.GetComponent<RectTransform>().sizeDelta = new Vector2(1400f, 170f);
             titleLabel = title.GetComponent<Text>();
 
             resumeButton = CreateButton("Continuar", Close, out resumeLabel);

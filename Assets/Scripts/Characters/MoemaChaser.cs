@@ -82,7 +82,7 @@ namespace Dreamscape.Characters
                 gameObject.SetActive(false);
                 return;
             }
-            if (player == null || caught || GamePause.IsPaused || GameFlow.IsCrossingGate)
+            if (player == null || caught || GamePause.IsPaused || GameFlow.IsCrossingGate || PhaseRestart.InProgress)
                 return;
 
             Record();
@@ -102,7 +102,10 @@ namespace Dreamscape.Characters
                 nextShortcutCheck = Time.time + 0.2f;
                 TakeShortcut();
             }
-            Walk(speed * Time.deltaTime);
+            // elástico: muito longe ela apressa o passo (até 1,6x); perto volta ao normal, abaixo da corrida do jogador
+            Vector3 gap = player.position - transform.position;
+            float far = Mathf.InverseLerp(10f, 25f, new Vector2(gap.x, gap.z).magnitude);
+            Walk(speed * Mathf.Lerp(1f, 1.6f, far) * Time.deltaTime);
 
             Vector3 toPlayer = player.position - transform.position;
             if (new Vector2(toPlayer.x, toPlayer.z).magnitude < catchDistance && Mathf.Abs(toPlayer.y) < 1.3f)

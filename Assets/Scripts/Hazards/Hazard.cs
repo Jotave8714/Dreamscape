@@ -47,7 +47,7 @@ namespace Dreamscape.Hazards
                 return;
             }
             restarting = true;
-            SceneManager.LoadScene(scene.buildIndex, LoadSceneMode.Single);
+            Dreamscape.Core.PhaseRestart.Restart(scene);
         }
 
         /// <summary>Gancho para áudio/efeito quando o escudo absorve o golpe.</summary>

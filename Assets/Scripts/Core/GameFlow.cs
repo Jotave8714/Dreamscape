@@ -22,7 +22,18 @@ namespace Dreamscape.Core
         public static bool SkipCutscenes;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetCutsceneSkip() => SkipCutscenes = false;
+        static void ResetCutsceneSkip()
+        {
+            SkipCutscenes = false;
+            runStart = -1f; Restarts = 0; lastPhaseScene = null;
+        }
+
+        // estatísticas da partida atual (só existem se ela começou nesta sessão, por Novo Jogo)
+        static float runStart = -1f;
+        static string lastPhaseScene;
+        public static int Restarts { get; private set; }
+        /// <summary>Segundos desde o Novo Jogo, ou negativo se a partida veio de um save.</summary>
+        public static float RunSeconds => runStart < 0f ? -1f : Time.realtimeSinceStartup - runStart;
 
         /// <summary>
         /// As 10 fases do jogo. As duas primeiras têm uma cena; as outras juntam duas cenas seguidas do build (duas
@@ -72,6 +83,7 @@ namespace Dreamscape.Core
                 return;
             }
             SaveSystem.Delete();
+            runStart = Time.realtimeSinceStartup; Restarts = 0; lastPhaseScene = null;
             if (!SkipCutscenes && Application.CanStreamedLevelBeLoaded(IntroScene))
                 LoadScene(IntroScene);
             else
@@ -100,11 +112,16 @@ namespace Dreamscape.Core
 
         public static void Continue()
         {
+            lastPhaseScene = null;
             if (SavedSceneAvailable(out string scene))
                 LoadScene(scene);
         }
 
-        public static void ReturnToMenu() => LoadScene(MenuScene);
+        public static void ReturnToMenu()
+        {
+            lastPhaseScene = null;
+            LoadScene(MenuScene);
+        }
 
         /// <summary>
         /// Conclui a fase ativa: carrega a próxima cena do build ou, sem próxima, o encerramento (ou o menu).
@@ -112,7 +129,7 @@ namespace Dreamscape.Core
         /// </summary>
         public static bool CompletePhase(Scene phase, string nextScene = null)
         {
-            if (IsCrossingGate || GamePause.IsPaused || phase != SceneManager.GetActiveScene())
+            if (IsCrossingGate || PhaseRestart.InProgress || GamePause.IsPaused || phase != SceneManager.GetActiveScene())
                 return false;
 
             string next = !string.IsNullOrEmpty(nextScene) && Application.CanStreamedLevelBeLoaded(nextScene)
@@ -197,7 +214,11 @@ namespace Dreamscape.Core
             if (scene.name == EndingScene && GateCrossing.Destination == EndingScene)
                 SaveSystem.Delete();
             else if (IsPhase(scene.name) && Object.FindAnyObjectByType<PlayerInputController>() != null)
+            {
+                if (scene.name == lastPhaseScene) Restarts++;
+                lastPhaseScene = scene.name;
                 SaveSystem.SaveScene(scene.name);
+            }
         }
     }
 }

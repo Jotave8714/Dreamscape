@@ -212,12 +212,14 @@ namespace Dreamscape.Core
         {
             number = name = null;
             if (!GameFlow.PhaseInfo(scene, out int phase, out int part, out int parts)) return false;
-            number = parts > 1 && part > 1 ? $"FASE {phase}  ·  PARTE {part}" : $"FASE {phase}";
+            string levelWord = GameSettings.Text("FASE", "LEVEL"), partWord = GameSettings.Text("PARTE", "PART");
+            number = parts > 1 && part > 1 ? $"{levelWord} {phase}  ·  {partWord} {part}" : $"{levelWord} {phase}";
             switch (phase)
             {
                 case 1: name = "A Biblioteca"; return true;
                 case 2: name = "A Ponte"; return true;
             }
+            if (scene == "Fase7_Despertar") { name = "Falso Despertar"; return true; }
             var m = PhaseName.Match(scene ?? "");
             string raw = m.Success && m.Groups[2].Success ? m.Groups[2].Value : "";
             var sb = new StringBuilder();
