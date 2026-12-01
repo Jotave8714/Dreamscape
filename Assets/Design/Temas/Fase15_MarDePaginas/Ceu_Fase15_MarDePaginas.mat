@@ -1,0 +1,42 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Ceu_Fase15_MarDePaginas
+  m_Shader: {fileID: 4800000, guid: fdc7029877010fe4f9523ba26a59fbeb, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs: []
+    m_Ints: []
+    m_Floats:
+    - _CloudScale: 2
+    - _HorizonSharp: 2.5
+    - _Stars: 1.1
+    - _SunGlow: 0.9
+    - _SunSize: 0.05
+    m_Colors:
+    - _Bottom: {r: 0.019607844, g: 0.047058824, b: 0.09411765, a: 1}
+    - _Clouds: {r: 0, g: 0, b: 0, a: 0}
+    - _Horizon: {r: 0.08627451, g: 0.19607843, b: 0.34509805, a: 1}
+    - _Nebula: {r: 0, g: 0, b: 0, a: 0}
+    - _SunColor: {r: 0.85, g: 0.9, b: 1, a: 1}
+    - _SunDir: {r: 0.35045588, g: 0.45058614, b: 0.8210681, a: 0}
+    - _Top: {r: 0.003921569, g: 0.011764706, b: 0.047058824, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1
