@@ -14,9 +14,11 @@ namespace Dreamscape.Tests
         public void FullCampaignIncludesGardenBeforeEnding()
         {
             string[] scenes = CandidateBuild.SelectScenes(Scenes, "full");
-            Assert.That(scenes.Length, Is.EqualTo(20));
-            Assert.That(scenes[18], Is.EqualTo("Assets/Scenes/Fase18_JardimDasEntrelinhas.unity"));
-            Assert.That(scenes[19], Is.EqualTo("Assets/Scenes/PrototypeEnding.unity"));
+            Assert.That(scenes.Length, Is.EqualTo(14));
+            Assert.That(scenes[10], Is.EqualTo("Assets/Scenes/Fase10_ObservatorioDosSonhos.unity"));
+            Assert.That(scenes[11], Is.EqualTo("Assets/Scenes/PrototypeEnding.unity"));
+            Assert.That(scenes.Skip(12), Is.EqualTo(new[] { "Assets/Scenes/Cutscene_Abertura.unity", "Assets/Scenes/Cutscene_Final.unity" }),
+                "As cutscenes vão no fim da lista, sem mudar a ordem das fases.");
         }
 
         [Test]
@@ -26,7 +28,8 @@ namespace Dreamscape.Tests
             Assert.That(scenes, Is.EqualTo(new[]
             {
                 "Assets/Scenes/MainMenu.unity", "Assets/Scenes/DS07_Fase1_Jogavel.unity",
-                "Assets/Scenes/DS09_Fase2_Jogavel.unity", "Assets/Scenes/PrototypeEnding.unity"
+                "Assets/Scenes/DS09_Fase2_Jogavel.unity", "Assets/Scenes/PrototypeEnding.unity",
+                "Assets/Scenes/Cutscene_Abertura.unity", "Assets/Scenes/Cutscene_Final.unity"
             }));
         }
 
@@ -35,7 +38,7 @@ namespace Dreamscape.Tests
         {
             Assert.That(CandidateBuild.SelectScenes(Scenes, "phase18"), Is.EqualTo(new[]
             {
-                "Assets/Scenes/MainMenu.unity", "Assets/Scenes/Fase18_JardimDasEntrelinhas.unity",
+                "Assets/Scenes/MainMenu.unity", "Assets/Scenes/Fase10_ObservatorioDosSonhos.unity",
                 "Assets/Scenes/PrototypeEnding.unity"
             }));
         }
@@ -43,13 +46,13 @@ namespace Dreamscape.Tests
         [Test]
         public void MissingEndingIsRejectedBeforeBuilding()
         {
-            Assert.Throws<InvalidOperationException>(() => CandidateBuild.SelectScenes(Scenes.Take(Scenes.Length - 1).ToArray(), "full"));
+            Assert.Throws<InvalidOperationException>(() => CandidateBuild.SelectScenes(Scenes.Where(p => !p.EndsWith("PrototypeEnding.unity")).ToArray(), "full"));
         }
 
         [Test]
         public void MissingMiddlePhaseIsRejectedBeforeBuilding()
         {
-            Assert.Throws<InvalidOperationException>(() => CandidateBuild.SelectScenes(Scenes.Where(p => !p.Contains("Fase8_")).ToArray(), "full"));
+            Assert.Throws<InvalidOperationException>(() => CandidateBuild.SelectScenes(Scenes.Where(p => !p.Contains("Fase08_")).ToArray(), "full"));
         }
 
         [Test]

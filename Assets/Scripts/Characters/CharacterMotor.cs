@@ -65,7 +65,15 @@ namespace Dreamscape.Characters
 
         Vector3 moveInput;
         Vector3 lookDirection;
+        const float SprintDuration = 5f;
+        const float SprintRecoveryDelay = 0.5f;
+        const float SprintRecoveryRate = 2.5f;
+
         bool wantsSprint;
+        bool useSprintStamina;
+        bool sprintExhausted;
+        float sprintRemaining = SprintDuration;
+        float sprintRecoveryDelay;
         bool wantsCrouch;
         float jumpRequestedAt = float.NegativeInfinity;
         float lastGroundedAt = float.NegativeInfinity;
@@ -82,13 +90,19 @@ namespace Dreamscape.Characters
         readonly RaycastHit[] ceilingHits = new RaycastHit[8];
 
         /// <summary>Disparado no frame em que o pulo sai.</summary>
+        bool isPlayer;
+
         public event Action Jumped;
         /// <summary>Disparado ao tocar o chão depois de estar no ar.</summary>
         public event Action Landed;
 
         public bool IsGrounded { get; private set; }
+        /// <summary>Velocidade de queda no último pouso (m/s), para câmera e som.</summary>
+        public float LastLandingSpeed { get; private set; }
         public bool IsCrouching { get; private set; }
         public bool IsSprinting { get; private set; }
+        public float SprintStamina => sprintRemaining / SprintDuration;
+        internal bool IsSprintExhausted => sprintExhausted;
         public Vector3 Velocity => horizontalVelocity + Vector3.up * verticalVelocity;
         public float HorizontalSpeed => horizontalVelocity.magnitude;
         public float WalkSpeed => walkSpeed;
@@ -103,6 +117,7 @@ namespace Dreamscape.Characters
         void Awake()
         {
             controller = GetComponent<CharacterController>();
+            isPlayer = GetComponent<PlayerInputController>() != null;
             standHeight = controller.height;
             standCenter = controller.center;
             if (animator == null)
@@ -140,6 +155,7 @@ namespace Dreamscape.Characters
             lookDirection = worldDirection;
         }
 
+        internal void EnableSprintStamina() => useSprintStamina = true;
         public void SetSprint(bool sprint) => wantsSprint = sprint;
 
         public void SetCrouch(bool crouch) => wantsCrouch = crouch;
@@ -192,13 +208,17 @@ namespace Dreamscape.Characters
             UpdateHorizontal(dt);
             UpdateVertical(dt);
 
+            float fallSpeed = -verticalVelocity;
             CollisionFlags flags = controller.Move((horizontalVelocity + Vector3.up * verticalVelocity) * dt);
             if ((flags & CollisionFlags.Above) != 0 && verticalVelocity > 0f)
                 verticalVelocity = 0f;
 
             IsGrounded = controller.isGrounded;
             if (IsGrounded && !wasGrounded)
+            {
+                LastLandingSpeed = Mathf.Max(0f, fallSpeed);
                 Landed?.Invoke();
+            }
             wasGrounded = IsGrounded;
 
             UpdateRotation(dt);
@@ -210,18 +230,53 @@ namespace Dreamscape.Characters
             bool moving = moveInput.sqrMagnitude > 0.0001f;
             // no ar o sprint não muda: segurar Shift pulando não acelera, só vale quem já corria ao sair do chão
             bool sprintState = IsGrounded ? wantsSprint : IsSprinting;
-            IsSprinting = sprintState && moving && !IsCrouching;
+            bool canSprint = sprintState && moving && !IsCrouching;
+            IsSprinting = useSprintStamina ? UpdateSprintStamina(canSprint, dt) : canSprint;
             float maxSpeed = IsCrouching ? crouchSpeed : (IsSprinting ? sprintSpeed : walkSpeed) * speedMultiplier;
+            bool cheat = Dreamscape.Core.DevCheats.Active && isPlayer;
+            if (cheat) // modo de teste: anda rápido e com Shift dispara, sem gastar fôlego
+                maxSpeed = wantsSprint ? Dreamscape.Core.DevCheats.FastSpeed : Dreamscape.Core.DevCheats.FlySpeed;
             Vector3 target = moveInput * maxSpeed;
 
             float rate = target.sqrMagnitude >= horizontalVelocity.sqrMagnitude ? acceleration : deceleration;
-            if (!IsGrounded)
+            if (cheat)
+                rate *= 3f;
+            else if (!IsGrounded)
                 rate *= airControl;
             horizontalVelocity = Vector3.MoveTowards(horizontalVelocity, target, rate * dt);
         }
 
+        bool UpdateSprintStamina(bool running, float dt)
+        {
+            // Esgotar a barra exige soltar a corrida. Um Shift mantido não dispara novos arranques.
+            if (sprintExhausted && !wantsSprint && sprintRemaining >= 1f)
+                sprintExhausted = false;
+
+            if (running && !sprintExhausted)
+            {
+                sprintRemaining = Mathf.Max(0f, sprintRemaining - dt);
+                sprintRecoveryDelay = SprintRecoveryDelay;
+                sprintExhausted = sprintRemaining <= 0.0001f;
+                return true;
+            }
+
+            if (IsGrounded)
+            {
+                sprintRecoveryDelay = Mathf.Max(0f, sprintRecoveryDelay - dt);
+                if (sprintRecoveryDelay <= 0f)
+                    sprintRemaining = Mathf.Min(SprintDuration, sprintRemaining + SprintRecoveryRate * dt);
+            }
+            return false;
+        }
+
         void UpdateVertical(float dt)
         {
+            if (Dreamscape.Core.DevCheats.Active && isPlayer)
+            {
+                verticalVelocity = Dreamscape.Core.DevCheats.VerticalInput() * Dreamscape.Core.DevCheats.FlySpeed;
+                jumpRequestedAt = float.NegativeInfinity;
+                return;
+            }
             bool buffered = Time.time - jumpRequestedAt <= jumpBuffer;
             bool coyote = Time.time - lastGroundedAt <= coyoteTime;
             if (buffered && coyote && verticalVelocity <= 0.01f && !IsCrouching)

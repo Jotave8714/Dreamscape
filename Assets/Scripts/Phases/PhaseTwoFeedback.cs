@@ -66,7 +66,7 @@ namespace Dreamscape.Phases
 
         void OnCollected()
         {
-            pickupLabel.text = "VELOCIDADE COLETADA\nSHIFT PARA CORRER";
+            pickupLabel.text = "Corra\nShift / L3";
             pickupLabel.color = Color.yellow;
             Play(collectionSound);
         }

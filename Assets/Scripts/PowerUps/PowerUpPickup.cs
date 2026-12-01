@@ -42,6 +42,7 @@ namespace Dreamscape.PowerUps
             if (!player.TryGetComponent(out ActivePowerUps active))
                 active = player.gameObject.AddComponent<ActivePowerUps>();
             active.Activate(this);
+            Dreamscape.Audio.GameAudio.Play("powerup", transform.position, 0.75f, 0f);
             Collected?.Invoke();
             gameObject.SetActive(false);
         }

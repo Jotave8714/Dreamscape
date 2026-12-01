@@ -13,6 +13,7 @@ using UnityEngine.UI;
 
 namespace Dreamscape.Tests.Player
 {
+    [Ignore("A Fase 18 antiga (jardim) saiu do jogo na reorganização em 10 fases; a cena continua no projeto.")]
     public sealed class GardenRouteTests
     {
         const string Garden = "Fase18_JardimDasEntrelinhas";
@@ -221,9 +222,11 @@ namespace Dreamscape.Tests.Player
         static IEnumerator WaitForScene(string name)
         {
             float deadline = Time.realtimeSinceStartup + 10f;
-            while (SceneManager.GetActiveScene().name != name && Time.realtimeSinceStartup < deadline)
+            while ((SceneManager.GetActiveScene().name != name || GameFlow.IsCrossingGate) &&
+                   Time.realtimeSinceStartup < deadline)
                 yield return null;
             Assert.That(SceneManager.GetActiveScene().name, Is.EqualTo(name));
+            Assert.That(GameFlow.IsCrossingGate, Is.False);
             yield return null;
         }
     }

@@ -13,6 +13,8 @@ namespace Dreamscape.Phases
         [Tooltip("Tempo entre cruzar a faixa de ativação e a queda de todos os pisos.")]
         [SerializeField, Min(0.1f)] float collapseDelay = 1.6f;
         [SerializeField] TextMesh statusLabel;
+        [SerializeField] bool spawnDebris;
+        [SerializeField] float unpoweredDelay;
 
         public bool HasStarted { get; private set; }
         public bool HasCollapsed { get; private set; }
@@ -41,10 +43,12 @@ namespace Dreamscape.Phases
 
         void TryStart(Collider other)
         {
-            if (!enabled || HasStarted || GamePause.IsPaused || !other.GetComponentInParent<PlayerInputController>())
+            if (!enabled || HasStarted || GamePause.IsPaused || other.GetComponentInParent<PlayerInputController>() is not { } player)
                 return;
 
             HasStarted = true;
+            if (unpoweredDelay > 0f && player.Motor.SpeedMultiplier <= 1f)
+                TimeRemaining = Mathf.Min(collapseDelay, unpoweredDelay);
             RefreshLabel();
         }
 
@@ -68,10 +72,36 @@ namespace Dreamscape.Phases
             {
                 HasCollapsed = true;
                 foreach (GameObject tile in floorTiles)
+                {
+                    if (spawnDebris)
+                        BreakTile(tile);
                     tile.SetActive(false);
+                }
                 Collapsed?.Invoke();
             }
             RefreshLabel();
+        }
+
+        static void BreakTile(GameObject tile)
+        {
+            Material material = tile.GetComponent<Renderer>().sharedMaterial;
+            Vector3 size = tile.transform.lossyScale;
+            for (int row = 0; row < 2; row++)
+            for (int column = 0; column < 3; column++)
+            {
+                Vector3 offset = new Vector3((column - 1) * size.x / 3f, 0f, (row - 0.5f) * size.z / 2f);
+                var piece = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                piece.name = "Destroço da ponte";
+                piece.transform.SetPositionAndRotation(tile.transform.position + tile.transform.rotation * offset,
+                    tile.transform.rotation);
+                piece.transform.localScale = new Vector3(size.x / 3f - 0.10f, size.y, size.z / 2f - 0.10f);
+                piece.GetComponent<Collider>().enabled = false;
+                piece.GetComponent<Renderer>().sharedMaterial = material;
+                var body = piece.AddComponent<Rigidbody>();
+                body.linearVelocity = new Vector3(offset.x * 0.65f, -0.8f - column * 0.22f, offset.z * 1.15f);
+                body.angularVelocity = new Vector3(1.6f + column, row - 0.5f, (column - 1) * 3f);
+                Destroy(piece, 2.2f);
+            }
         }
 
         void RefreshLabel()

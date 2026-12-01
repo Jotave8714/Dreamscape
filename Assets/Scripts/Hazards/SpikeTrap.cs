@@ -18,6 +18,7 @@ namespace Dreamscape.Hazards
 
         const float Warning = 0.3f;
         Vector3 outPosition;
+        bool wasOut;
 
         float Period => timeOut + timeIn;
         float T => (Time.timeSinceLevelLoad + offset) % Period;
@@ -28,11 +29,21 @@ namespace Dreamscape.Hazards
         {
             if (spikes != null)
                 outPosition = spikes.localPosition;
+            wasOut = IsDangerous;
         }
 
         void Update()
         {
-            if (!cycle || spikes == null)
+            if (!cycle)
+                return;
+            bool isOut = IsDangerous;
+            if (isOut != wasOut)
+            {
+                wasOut = isOut;
+                if (isOut) PlaySound("espinho_sobe", 0.55f);
+                else PlaySound("espinho_desce", 0.4f);
+            }
+            if (spikes == null)
                 return;
             float t = T, up;
             if (t < timeOut) up = 1f;

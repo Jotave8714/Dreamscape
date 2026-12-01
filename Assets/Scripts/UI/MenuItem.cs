@@ -22,7 +22,11 @@ namespace Dreamscape.UI
             Arrow.SetActive(selected && interactable);
         }
 
-        public void OnSelect(BaseEventData _) => Refresh(true);
+        public void OnSelect(BaseEventData _)
+        {
+            Refresh(true);
+            if (Time.unscaledTime > 0.5f) Dreamscape.Audio.GameAudio.Play("clique", null, 0.3f, 0.05f, true);
+        }
 
         public void OnDeselect(BaseEventData _) => Refresh(false);
 

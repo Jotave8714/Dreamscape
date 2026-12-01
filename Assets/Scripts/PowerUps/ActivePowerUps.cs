@@ -35,6 +35,15 @@ namespace Dreamscape.PowerUps
         public void Activate(PowerUpPickup pickup)
         {
             pickup.Apply(motor);
+            // o mesmo poder de novo renova o tempo; somar efeitos fazia o primeiro a acabar desligar o poder de vez
+            foreach (Effect e in effects)
+            {
+                if (e.Pickup.GetType() != pickup.GetType()) continue;
+                if (e.Pickup != pickup) e.Pickup.gameObject.SetActive(true);
+                e.Pickup = pickup;
+                e.Remaining = pickup.Duration;
+                return;
+            }
             effects.Add(new Effect { Pickup = pickup, Remaining = pickup.Duration });
         }
 
@@ -46,6 +55,12 @@ namespace Dreamscape.PowerUps
                 effect.Remaining -= Time.deltaTime;
                 if (effect.Remaining > 0f && effect.Pickup.IsActive(motor))
                     continue;
+                // não tira o poder no meio de um salto: espera o jogador pisar no chão
+                if (effect.Remaining <= 0f && !motor.IsGrounded && effect.Pickup.IsActive(motor))
+                {
+                    effect.Remaining = 0f;
+                    continue;
+                }
                 effect.Pickup.Remove(motor);
                 effect.Pickup.gameObject.SetActive(true);
                 effects.RemoveAt(i);
