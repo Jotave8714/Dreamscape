@@ -1,5 +1,6 @@
 using Dreamscape.Characters;
 using Dreamscape.Core;
+using Dreamscape.UI;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -8,7 +9,11 @@ namespace Dreamscape
     [RequireComponent(typeof(BoxCollider))]
     public sealed class PhaseFallZone : MonoBehaviour
     {
+        [SerializeField] bool checkPlayerBelowHeight;
+        [SerializeField] float fallbackHeight = -8f;
+
         private bool restarting;
+        PlayerInputController player;
 
         private void Reset()
         {
@@ -21,11 +26,35 @@ namespace Dreamscape
 
         private void OnTriggerStay(Collider other) => TryRestart(other);
 
-        private void TryRestart(Collider other)
+        void Update()
         {
-            if (restarting || GamePause.IsPaused || !other.GetComponentInParent<PlayerInputController>())
+            if (!checkPlayerBelowHeight || restarting || GamePause.IsPaused || DeathScreen.IsPlaying)
                 return;
 
+            if (player == null)
+                player = FindAnyObjectByType<PlayerInputController>();
+            if (player != null && player.gameObject.scene == gameObject.scene &&
+                player.transform.position.y < fallbackHeight)
+                Restart();
+        }
+
+        private void TryRestart(Collider other)
+        {
+            // a Moema empurrada para o vão morre aqui
+            var moema = other.GetComponentInParent<Dreamscape.Characters.MoemaChaser>();
+            if (moema != null)
+            {
+                moema.Kill();
+                return;
+            }
+            if (restarting || GamePause.IsPaused || DeathScreen.IsPlaying || !other.GetComponentInParent<PlayerInputController>())
+                return;
+
+            Restart();
+        }
+
+        void Restart()
+        {
             restarting = true;
             var scene = gameObject.scene;
             if (scene.buildIndex < 0)
@@ -34,7 +63,7 @@ namespace Dreamscape
                 return;
             }
 
-            SceneManager.LoadScene(scene.buildIndex, LoadSceneMode.Single);
+            DeathScreen.Play(() => SceneManager.LoadScene(scene.buildIndex, LoadSceneMode.Single));
         }
     }
 }

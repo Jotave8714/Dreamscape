@@ -18,7 +18,13 @@ namespace Dreamscape
 
         void Reset() => GetComponent<Collider>().isTrigger = true;
 
-        void Awake() => GetComponent<Collider>().isTrigger = true;
+        void Awake()
+        {
+            Collider trigger = GetComponent<Collider>();
+            trigger.isTrigger = true;
+            if (trigger is BoxCollider box)
+                DreamGateVisual.Attach(box);
+        }
 
         void OnTriggerEnter(Collider other)
         {

@@ -17,8 +17,29 @@ namespace Dreamscape.Hazards
 
         protected override bool IsDangerous => T < timeOn;
 
+        const float HumVolume = 0.22f;
+        AudioSource hum;
+        bool wasOn;
+
+        void Start()
+        {
+            hum = CreateSource(SoundRange * 0.8f);
+            hum.clip = Dreamscape.Audio.GameAudio.Clip("laser_zumbido");
+            hum.loop = true;
+            hum.volume = 0f;
+            if (hum.clip != null) hum.Play();
+            wasOn = IsDangerous;
+        }
+
         void Update()
         {
+            bool on = IsDangerous;
+            if (on && !wasOn) PlaySound("laser_liga", 0.45f);
+            wasOn = on;
+            // o zumbido acompanha o feixe ligado, com fade curto para não estalar
+            if (hum != null)
+                hum.volume = Mathf.MoveTowards(hum.volume, on ? HumVolume : 0f, Time.deltaTime * 3f);
+
             if (beam == null)
                 return;
             float t = T;

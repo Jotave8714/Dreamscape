@@ -65,7 +65,15 @@ namespace Dreamscape.Characters
 
         Vector3 moveInput;
         Vector3 lookDirection;
+        const float SprintDuration = 5f;
+        const float SprintRecoveryDelay = 0.5f;
+        const float SprintRecoveryRate = 2.5f;
+
         bool wantsSprint;
+        bool useSprintStamina;
+        bool sprintExhausted;
+        float sprintRemaining = SprintDuration;
+        float sprintRecoveryDelay;
         bool wantsCrouch;
         float jumpRequestedAt = float.NegativeInfinity;
         float lastGroundedAt = float.NegativeInfinity;
@@ -89,6 +97,8 @@ namespace Dreamscape.Characters
         public bool IsGrounded { get; private set; }
         public bool IsCrouching { get; private set; }
         public bool IsSprinting { get; private set; }
+        public float SprintStamina => sprintRemaining / SprintDuration;
+        internal bool IsSprintExhausted => sprintExhausted;
         public Vector3 Velocity => horizontalVelocity + Vector3.up * verticalVelocity;
         public float HorizontalSpeed => horizontalVelocity.magnitude;
         public float WalkSpeed => walkSpeed;
@@ -140,6 +150,7 @@ namespace Dreamscape.Characters
             lookDirection = worldDirection;
         }
 
+        internal void EnableSprintStamina() => useSprintStamina = true;
         public void SetSprint(bool sprint) => wantsSprint = sprint;
 
         public void SetCrouch(bool crouch) => wantsCrouch = crouch;
@@ -210,7 +221,8 @@ namespace Dreamscape.Characters
             bool moving = moveInput.sqrMagnitude > 0.0001f;
             // no ar o sprint não muda: segurar Shift pulando não acelera, só vale quem já corria ao sair do chão
             bool sprintState = IsGrounded ? wantsSprint : IsSprinting;
-            IsSprinting = sprintState && moving && !IsCrouching;
+            bool canSprint = sprintState && moving && !IsCrouching;
+            IsSprinting = useSprintStamina ? UpdateSprintStamina(canSprint, dt) : canSprint;
             float maxSpeed = IsCrouching ? crouchSpeed : (IsSprinting ? sprintSpeed : walkSpeed) * speedMultiplier;
             Vector3 target = moveInput * maxSpeed;
 
@@ -218,6 +230,29 @@ namespace Dreamscape.Characters
             if (!IsGrounded)
                 rate *= airControl;
             horizontalVelocity = Vector3.MoveTowards(horizontalVelocity, target, rate * dt);
+        }
+
+        bool UpdateSprintStamina(bool running, float dt)
+        {
+            // Esgotar a barra exige soltar a corrida. Um Shift mantido não dispara novos arranques.
+            if (sprintExhausted && !wantsSprint && sprintRemaining >= 1f)
+                sprintExhausted = false;
+
+            if (running && !sprintExhausted)
+            {
+                sprintRemaining = Mathf.Max(0f, sprintRemaining - dt);
+                sprintRecoveryDelay = SprintRecoveryDelay;
+                sprintExhausted = sprintRemaining <= 0.0001f;
+                return true;
+            }
+
+            if (IsGrounded)
+            {
+                sprintRecoveryDelay = Mathf.Max(0f, sprintRecoveryDelay - dt);
+                if (sprintRecoveryDelay <= 0f)
+                    sprintRemaining = Mathf.Min(SprintDuration, sprintRemaining + SprintRecoveryRate * dt);
+            }
+            return false;
         }
 
         void UpdateVertical(float dt)

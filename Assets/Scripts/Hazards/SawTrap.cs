@@ -18,6 +18,13 @@ namespace Dreamscape.Hazards
             origin = transform.localPosition;
             if (blade == null)
                 blade = transform;
+            // zumbido contínuo do disco, só audível perto (a fonte acompanha a serra)
+            AudioSource buzz = CreateSource(SoundRange * 0.8f);
+            buzz.clip = Dreamscape.Audio.GameAudio.Clip("serra_loop");
+            buzz.loop = true;
+            buzz.volume = 0.2f;
+            buzz.time = Random.Range(0f, 0.9f);
+            if (buzz.clip != null) buzz.Play();
         }
 
         void Update()

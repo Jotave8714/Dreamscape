@@ -1,0 +1,3 @@
+Universal Animation Library 1 e 2 (Standard) — Quaternius (https://quaternius.com)
+Licença: CC0 1.0 (domínio público). Livre para uso pessoal, educacional e comercial, sem atribuição obrigatória.
+Usado no Dreamscape para as animações das cutscenes (andar, sentar, levantar, gestos).

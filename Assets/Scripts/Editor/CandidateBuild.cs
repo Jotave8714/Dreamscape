@@ -14,8 +14,15 @@ namespace Dreamscape.EditorTools
         const string Second = "Assets/Scenes/DS09_Fase2_Jogavel.unity";
         const string Ending = "Assets/Scenes/PrototypeEnding.unity";
 
+        /// <summary>Cutscenes ficam no fim da lista de build, fora da sequência de fases (o GameFlow as chama pelo nome).</summary>
+        static bool IsCutscene(string path) => Path.GetFileNameWithoutExtension(path).StartsWith("Cutscene_", StringComparison.Ordinal);
+
         public static string[] SelectScenes(string[] configured, string scope)
         {
+            string[] cutscenes = configured.Where(IsCutscene).ToArray();
+            configured = configured.Where(path => !IsCutscene(path)).ToArray();
+            if (cutscenes.Any(path => !File.Exists(path)))
+                throw new InvalidOperationException("DS-22: cutscene configurada no build não existe.");
             if (scope != "full" && scope != "prototype" && scope != "phase18")
                 throw new ArgumentException("DS-22: escopo inválido: " + scope);
             if (configured.Length < 4 || configured[0] != Menu || configured[1] != First ||
@@ -35,7 +42,7 @@ namespace Dreamscape.EditorTools
                     throw new InvalidOperationException("DS-22: a Fase 18 não está no perfil de build.");
                 return new[] { Menu, garden, Ending };
             }
-            return scope == "prototype" ? new[] { Menu, First, Second, Ending } : configured;
+            return (scope == "prototype" ? new[] { Menu, First, Second, Ending } : configured).Concat(cutscenes).ToArray();
         }
 
         [Serializable]
