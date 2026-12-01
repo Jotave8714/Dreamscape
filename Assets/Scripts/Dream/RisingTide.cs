@@ -32,7 +32,7 @@ namespace Dreamscape.Dream
                 var input = FindAnyObjectByType<PlayerInputController>();
                 if (input != null) player = input.transform;
             }
-            if (player != null && player.position.y + 0.3f < p.y && !GamePause.IsPaused)
+            if (player != null && player.position.y + 0.3f < p.y && !GamePause.IsPaused && !DevCheats.Active)
                 PhaseRestart.Restart(gameObject.scene);
         }
     }

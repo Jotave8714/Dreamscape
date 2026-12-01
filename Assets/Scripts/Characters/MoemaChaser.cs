@@ -905,7 +905,7 @@ namespace Dreamscape.Characters
                 gameObject.SetActive(false);
                 return;
             }
-            if (player == null || caught || GamePause.IsPaused || GameFlow.IsCrossingGate || DeathScreen.IsPlaying || PhaseRestart.InProgress)
+            if (player == null || caught || Dreamscape.Core.DevCheats.Active || GamePause.IsPaused || GameFlow.IsCrossingGate || DeathScreen.IsPlaying || PhaseRestart.InProgress)
                 return;
 
             // o rastro continua sendo gravado mesmo com ela fora de ação, para ela retomar a perseguição depois
@@ -1055,6 +1055,7 @@ namespace Dreamscape.Characters
 
         void Catch()
         {
+            if (Dreamscape.Core.DevCheats.Active) return;
             caught = true;
             Scene scene = gameObject.scene;
             ScreenCrack.Play(() =>

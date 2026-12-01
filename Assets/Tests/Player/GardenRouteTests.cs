@@ -13,6 +13,7 @@ using UnityEngine.UI;
 
 namespace Dreamscape.Tests.Player
 {
+    [Ignore("A Fase 18 antiga (jardim) saiu do jogo na reorganização em 10 fases; a cena continua no projeto.")]
     public sealed class GardenRouteTests
     {
         const string Garden = "Fase18_JardimDasEntrelinhas";

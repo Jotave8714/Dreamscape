@@ -43,14 +43,14 @@ namespace Dreamscape.Core
         {
             new[] { "DS07_Fase1_Jogavel" },
             new[] { "DS09_Fase2_Jogavel" },
-            new[] { "Fase3_CorredorDasLuzes", "Fase4_BlocoDeAulas" },
-            new[] { "Fase5_Laboratorio", "Fase6_OficinaDasSerras" },
-            new[] { "Fase7_Despertar", "Fase8_SaguaoDosSussurros" },
-            new[] { "Fase9_EstantesSemFim", "Fase10_EscadariaDeLivros" },
-            new[] { "Fase11_SalaDeLeituraFlutuante", "Fase12_ArquivoDasLembrancas" },
-            new[] { "Fase13_AlaProibida", "Fase14_TorreDoRelogio" },
-            new[] { "Fase15_MarDePaginas", "Fase16_ObservatorioDosSonhos" },
-            new[] { "Fase17_Despertar", "Fase18_JardimDasEntrelinhas" },
+            new[] { "Fase03_CorredorDasLuzes" },
+            new[] { "Fase04_BlocoDeAulas" },
+            new[] { "Fase05_Laboratorio" },
+            new[] { "Fase06_JardimDasEntrelinhas" },
+            new[] { "Fase07_IlhasNoCeu" },
+            new[] { "Fase08_TorreDoRelogio" },
+            new[] { "Fase09_MarDePaginas" },
+            new[] { "Fase10_ObservatorioDosSonhos" },
         };
 
         public static int PhaseCount => Phases.Length;

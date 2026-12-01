@@ -107,7 +107,20 @@ namespace Dreamscape.Audio
             if (scene == GameFlow.FinalScene) { loop = false; return "final"; }
             if (scene == GameFlow.EndingScene) return "menu";
             var m = PhaseNumber.Match(scene ?? "");
-            return m.Success ? "fase" + m.Groups[1].Value : null;
+            if (!m.Success) return null;
+            // fases novas (Fase03..Fase10) usam as trilhas que combinam com cada ambiente
+            switch (m.Groups[1].Value)
+            {
+                case "03": return "fase3";
+                case "04": return "fase4";
+                case "05": return "fase5";
+                case "06": return "fase18";
+                case "07": return "fase11";
+                case "08": return "fase14";
+                case "09": return "fase15";
+                case "10": return "fase16";
+            }
+            return "fase" + m.Groups[1].Value;
         }
 
         /// <summary>Troca a música da cena (ex.: a perseguição da Moema). Ao recarregar a fase volta a música dela.</summary>

@@ -298,7 +298,7 @@ namespace Dreamscape.EditorTools
             {
                 case PickupKind.DoubleJump: model = "Pickup_PuloDuplo"; label = "Pulo duplo"; break;
                 case PickupKind.Speed: model = "Pickup_Velocidade"; label = "Velocidade"; break;
-                case PickupKind.Gravity: model = "Pickup_Gravidade"; label = "Pluma"; break;
+                case PickupKind.Gravity: model = "Pickup_Gravidade"; label = "Gravidade"; break;
                 default: model = "Pickup_Escudo"; label = "Escudo"; break;
             }
             GameObject go = Model(model, pickups, $"Pickup {label}", groundPos);

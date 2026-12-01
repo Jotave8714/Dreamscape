@@ -9,7 +9,7 @@ namespace Dreamscape.PowerUps
         [Tooltip("Fração da gravidade normal. 0,5 = cai na metade da velocidade.")]
         [SerializeField, Range(0.1f, 1f)] float gravityScale = 0.5f;
 
-        public override string DisplayName => "PLUMA";
+        public override string DisplayName => "GRAVIDADE";
         public override Color DisplayColor => new Color(0.78f, 0.62f, 1f);
 
         public override void Apply(CharacterMotor motor) => motor.SetGravityScale(gravityScale);

@@ -90,6 +90,8 @@ namespace Dreamscape.Characters
         readonly RaycastHit[] ceilingHits = new RaycastHit[8];
 
         /// <summary>Disparado no frame em que o pulo sai.</summary>
+        bool isPlayer;
+
         public event Action Jumped;
         /// <summary>Disparado ao tocar o chão depois de estar no ar.</summary>
         public event Action Landed;
@@ -115,6 +117,7 @@ namespace Dreamscape.Characters
         void Awake()
         {
             controller = GetComponent<CharacterController>();
+            isPlayer = GetComponent<PlayerInputController>() != null;
             standHeight = controller.height;
             standCenter = controller.center;
             if (animator == null)
@@ -230,10 +233,15 @@ namespace Dreamscape.Characters
             bool canSprint = sprintState && moving && !IsCrouching;
             IsSprinting = useSprintStamina ? UpdateSprintStamina(canSprint, dt) : canSprint;
             float maxSpeed = IsCrouching ? crouchSpeed : (IsSprinting ? sprintSpeed : walkSpeed) * speedMultiplier;
+            bool cheat = Dreamscape.Core.DevCheats.Active && isPlayer;
+            if (cheat) // modo de teste: anda rápido e com Shift dispara, sem gastar fôlego
+                maxSpeed = wantsSprint ? Dreamscape.Core.DevCheats.FastSpeed : Dreamscape.Core.DevCheats.FlySpeed;
             Vector3 target = moveInput * maxSpeed;
 
             float rate = target.sqrMagnitude >= horizontalVelocity.sqrMagnitude ? acceleration : deceleration;
-            if (!IsGrounded)
+            if (cheat)
+                rate *= 3f;
+            else if (!IsGrounded)
                 rate *= airControl;
             horizontalVelocity = Vector3.MoveTowards(horizontalVelocity, target, rate * dt);
         }
@@ -263,6 +271,12 @@ namespace Dreamscape.Characters
 
         void UpdateVertical(float dt)
         {
+            if (Dreamscape.Core.DevCheats.Active && isPlayer)
+            {
+                verticalVelocity = Dreamscape.Core.DevCheats.VerticalInput() * Dreamscape.Core.DevCheats.FlySpeed;
+                jumpRequestedAt = float.NegativeInfinity;
+                return;
+            }
             bool buffered = Time.time - jumpRequestedAt <= jumpBuffer;
             bool coyote = Time.time - lastGroundedAt <= coyoteTime;
             if (buffered && coyote && verticalVelocity <= 0.01f && !IsCrouching)

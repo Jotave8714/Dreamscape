@@ -24,8 +24,8 @@ namespace Dreamscape.Tests
     {
         const string FirstPhase = "DS07_Fase1_Jogavel";
         const string SecondPhase = "DS09_Fase2_Jogavel";
-        const string ThirdPhase = "Fase3_CorredorDasLuzes";
-        const string LastPhase = "Fase18_JardimDasEntrelinhas";
+        const string ThirdPhase = "Fase03_CorredorDasLuzes";
+        const string LastPhase = "Fase10_ObservatorioDosSonhos";
 
         byte[] originalSave;
         string savePath;
@@ -105,19 +105,10 @@ namespace Dreamscape.Tests
                 Assert.That(Object.FindAnyObjectByType<PhaseGoal>().GetComponent<Collider>().isTrigger, Is.True);
                 Assert.That(Object.FindAnyObjectByType<PhaseFallZone>().GetComponent<BoxCollider>().isTrigger, Is.True);
                 Assert.That(Object.FindObjectsByType<Camera>().Count(camera => camera.enabled), Is.EqualTo(1));
-                if (phase == FirstPhase)
-                {
-                    // pulo duplo no corredor, supervelocidade na rampa do piso falso e super pulo (Pluma) nas pedras
-                    Assert.That(Object.FindObjectsByType<PowerUpPickup>().Length, Is.EqualTo(3), phase);
-                    Assert.That(Object.FindObjectsByType<DoubleJumpPickup>().Length, Is.EqualTo(1));
-                    Assert.That(Object.FindAnyObjectByType<SpeedPickup>(), Is.Not.Null);
-                    Assert.That(Object.FindAnyObjectByType<GravityPickup>(), Is.Not.Null);
-                }
-                else
-                {
-                    Assert.That(Object.FindObjectsByType<PowerUpPickup>().Length, Is.EqualTo(1), phase);
-                    Assert.That(Object.FindAnyObjectByType<SpeedPickup>(), Is.Not.Null);
-                }
+                Assert.That(Object.FindObjectsByType<PowerUpPickup>().Length, Is.EqualTo(1));
+                Assert.That(phase == FirstPhase
+                    ? Object.FindAnyObjectByType<DoubleJumpPickup>() != null
+                    : Object.FindAnyObjectByType<SpeedPickup>() != null, Is.True);
             }
         }
 
@@ -302,8 +293,8 @@ namespace Dreamscape.Tests
         [UnityTest]
         public IEnumerator CampaignPortalsLeadFromPhaseThreeToPhaseFive()
         {
-            const string fourth = "Fase4_BlocoDeAulas";
-            const string fifth = "Fase5_Laboratorio";
+            const string fourth = "Fase04_BlocoDeAulas";
+            const string fifth = "Fase05_Laboratorio";
             yield return Load(ThirdPhase);
 
             foreach (string scene in new[] { fourth, fifth })

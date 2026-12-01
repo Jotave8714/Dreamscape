@@ -47,7 +47,7 @@ namespace Dreamscape
                 moema.Kill();
                 return;
             }
-            if (restarting || GamePause.IsPaused || DeathScreen.IsPlaying || !other.GetComponentInParent<PlayerInputController>())
+            if (restarting || Dreamscape.Core.DevCheats.Active || GamePause.IsPaused || DeathScreen.IsPlaying || !other.GetComponentInParent<PlayerInputController>())
                 return;
 
             Restart();

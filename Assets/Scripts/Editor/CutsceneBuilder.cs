@@ -189,8 +189,9 @@ namespace Dreamscape.EditorTools
                 K(upEnd + 1f, standFace + new Vector3(0.25f, 0f, -1.1f), standFace, 32f, true),
                 K(16f, standFace + new Vector3(0.2f, 0f, -0.95f), standFace, 30f),
                 // 4. por cima do ombro: a Moema chega
-                K(16f, floor + new Vector3(0.55f, 1.65f, 0.75f), moemaStop + new Vector3(-0.8f, 1.1f, 0.2f), 46f, true),
-                K(21f, floor + new Vector3(0.5f, 1.6f, 0.6f), moemaStop + Vector3.up * 1.15f, 42f),
+                // (câmera fora do corpo dele: colada no ombro, a cabeça e o pescoço da Moema sumiam na tela)
+                K(16f, floor + new Vector3(1.1f, 1.75f, 1.5f), moemaStop + new Vector3(-0.8f, 1.3f, 0.2f), 46f, true),
+                K(21f, floor + new Vector3(1.0f, 1.7f, 1.3f), moemaStop + Vector3.up * 1.4f, 42f),
                 // 5. susto
                 K(21f, standFace + new Vector3(-0.2f, -0.02f, -1.0f), standFace, 30f, true),
                 K(24f, standFace + new Vector3(-0.15f, -0.02f, -0.85f), standFace, 28f),

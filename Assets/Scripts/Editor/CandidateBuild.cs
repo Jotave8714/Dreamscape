@@ -32,14 +32,15 @@ namespace Dreamscape.EditorTools
             for (int i = 3; i < configured.Length - 1; i++)
             {
                 string name = Path.GetFileNameWithoutExtension(configured[i]);
-                if (!name.StartsWith($"Fase{i}_", StringComparison.Ordinal))
+                if (!name.StartsWith($"Fase{i:00}_", StringComparison.Ordinal))
                     throw new InvalidOperationException($"DS-22: fase {i} ausente ou fora de ordem: {configured[i]}.");
             }
             if (scope == "phase18")
             {
-                string garden = "Assets/Scenes/Fase18_JardimDasEntrelinhas.unity";
-                if (!configured.Contains(garden))
-                    throw new InvalidOperationException("DS-22: a Fase 18 não está no perfil de build.");
+                // demo: só a última fase (o Observatório)
+                string garden = configured[configured.Length - 2];
+                if (configured.Length < 5)
+                    throw new InvalidOperationException("DS-22: a última fase não está no perfil de build.");
                 return new[] { Menu, garden, Ending };
             }
             return (scope == "prototype" ? new[] { Menu, First, Second, Ending } : configured).Concat(cutscenes).ToArray();

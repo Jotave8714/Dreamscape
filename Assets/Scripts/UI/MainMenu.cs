@@ -43,6 +43,7 @@ namespace Dreamscape.UI
             EnsureEventSystem();
             BuildCanvas();
             BuildAll();
+            DevCheatsButton.Attach(canvasRoot, font);
             Show(intro, null);
         }
 
@@ -142,6 +143,19 @@ namespace Dreamscape.UI
             RefreshOptions();
         }
 
+        /// <summary>Clique do mouse na metade esquerda (seta &lt;) diminui, na direita (seta &gt;) aumenta; Enter aumenta e dá a volta no 100%.</summary>
+        static float ClickSide(Button button)
+        {
+            var mouse = Mouse.current;
+            if (button != null && mouse != null && (mouse.leftButton.wasReleasedThisFrame || mouse.leftButton.isPressed))
+            {
+                var rect = (RectTransform)button.transform;
+                if (RectTransformUtility.ScreenPointToLocalPointInRectangle(rect, mouse.position.ReadValue(), null, out Vector2 local))
+                    return local.x < rect.rect.center.x ? -1f : 1f;
+            }
+            return GameSettings.Volume >= 1f ? -10f : 1f;
+        }
+
         void ToggleLanguage()
         {
             GameSettings.English = !GameSettings.English;
@@ -231,7 +245,8 @@ namespace Dreamscape.UI
             options = NewScreen("Opcoes");
             AddTitle(options.transform, "OPÇÕES", "OPTIONS");
             Vector2 start = new Vector2(0.25f, 0.68f);
-            Button volume = AddItem(options.transform, "", "", Stack(start, 0), () => ChangeVolume(GameSettings.Volume >= 1f ? -1f : 0.1f), true);
+            Button volume = null;
+            volume = AddItem(options.transform, "", "", Stack(start, 0), () => ChangeVolume(ClickSide(volume) * 0.1f), true);
             volumeRow = volume.GetComponent<MenuItem>();
             volume.gameObject.AddComponent<LeftRightInput>().Changed = direction => ChangeVolume(direction * 0.1f);
             Button controlsButton = AddItem(options.transform, "CONTROLES", "CONTROLS", Stack(start, 1), OpenControls, true);

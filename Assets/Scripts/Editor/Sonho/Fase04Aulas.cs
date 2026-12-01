@@ -39,7 +39,7 @@ namespace Dreamscape.EditorTools.Sonho
             const float W = 6f, H = 4f, HallLen = 12f, Pass = 6f;
             float z = 0f;
             L.Spawn(new Vector3(0f, 0f, 1.2f), 0f);
-            L.Moema();
+            // a Moema entra sozinha em toda fase (MoemaSpawner, do Lucas)
 
             for (int h = 0; h < Order.Length; h++)
             {

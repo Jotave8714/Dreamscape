@@ -52,7 +52,7 @@ namespace Dreamscape.Hazards
             PlayerInputController player = other.GetComponentInParent<PlayerInputController>();
             if (player == null)
                 return;
-            if (PlayerShield.IsProtected)
+            if (PlayerShield.IsProtected || Dreamscape.Core.DevCheats.Active)
                 return;
             if (PlayerShield.TryAbsorb(player.gameObject))
             {
